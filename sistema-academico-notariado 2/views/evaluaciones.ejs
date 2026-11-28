@@ -1,0 +1,33 @@
+<%- include('partes/encabezado') %>
+<h1>Tareas y examen final</h1>
+<p class="sub"><%= curso.materia %> · <%= curso.seccion %> · <%= curso.periodo %> — <a href="/cursos/<%= curso.id %>">volver al curso</a></p>
+
+<div class="tarjeta">
+  <form method="post" action="/evaluaciones/curso/<%= curso.id %>" class="linea">
+    <div><label for="titulo">Título</label><input id="titulo" name="titulo" type="text" required style="min-width:280px"></div>
+    <div><label for="tipo">Tipo</label>
+      <select id="tipo" name="tipo"><option value="tarea">Tarea</option><option value="final">Examen final</option></select></div>
+    <div><label for="puntaje">Puntaje</label><input id="puntaje" name="puntaje" type="text" value="10" style="min-width:90px"></div>
+    <button type="submit">Crear y cargar preguntas</button>
+  </form>
+</div>
+
+<table>
+  <thead><tr><th>Título</th><th>Tipo</th><th class="num">Puntaje</th><th class="num">Preguntas</th><th class="num">Entregas</th><th>Estado</th><th></th></tr></thead>
+  <tbody>
+  <% lista.forEach(function (e) { %>
+    <tr>
+      <td><a href="/evaluaciones/<%= e.id %>/preguntas"><%= e.titulo %></a></td>
+      <td><%= e.tipo === 'final' ? 'Examen final' : 'Tarea' %></td>
+      <td class="num"><%= e.puntaje %></td>
+      <td class="num"><%= e.preguntas %></td>
+      <td class="num"><a href="/evaluaciones/<%= e.id %>/resultados"><%= e.entregas %></a></td>
+      <td><%= e.publicada ? 'Publicada' : 'Borrador' %></td>
+      <td><form method="post" action="/evaluaciones/<%= e.id %>/publicar">
+        <button class="suave" type="submit"><%= e.publicada ? 'Ocultar' : 'Publicar' %></button></form></td>
+    </tr>
+  <% }); %>
+  <% if (lista.length === 0) { %><tr><td colspan="7" class="vacio">Sin tareas ni exámenes todavía.</td></tr><% } %>
+  </tbody>
+</table>
+<%- include('partes/pie') %>

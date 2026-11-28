@@ -1,0 +1,39 @@
+<%- include('partes/encabezado') %>
+<h1>Materiales</h1>
+<p class="sub"><%= curso.materia %> · <%= curso.seccion %> · <%= curso.periodo %> — <a href="/cursos/<%= curso.id %>">volver al curso</a></p>
+
+<div class="tarjeta">
+  <form method="post" action="/materiales/curso/<%= curso.id %>" enctype="multipart/form-data">
+    <label for="titulo">Título</label>
+    <input id="titulo" name="titulo" type="text" required style="width:100%;max-width:520px">
+    <label for="descripcion">Descripción (opcional)</label>
+    <input id="descripcion" name="descripcion" type="text" style="width:100%;max-width:520px">
+    <div class="linea" style="margin-top:14px">
+      <div><label for="archivo">Subir archivo (hasta <%= limiteMb %> MB)</label><input id="archivo" name="archivo" type="file"></div>
+      <div><label for="url">…o pegar un enlace</label><input id="url" name="url" type="text" placeholder="https://" style="min-width:280px"></div>
+      <button type="submit">Agregar</button>
+    </div>
+  </form>
+</div>
+
+<table>
+  <thead><tr><th>Material</th><th>Tipo</th><th></th></tr></thead>
+  <tbody>
+  <% lista.forEach(function (m) { %>
+    <tr>
+      <td>
+        <% if (m.tipo === 'archivo') { %>
+          <a href="/materiales/<%= m.id %>/archivo"><%= m.titulo %></a>
+        <% } else { %>
+          <a href="<%= m.url %>" target="_blank" rel="noopener"><%= m.titulo %></a>
+        <% } %>
+        <% if (m.descripcion) { %><br><span class="quien"><%= m.descripcion %></span><% } %>
+      </td>
+      <td><%= m.tipo === 'archivo' ? (m.archivo_nombre || 'archivo') : 'enlace' %></td>
+      <td><form method="post" action="/materiales/<%= m.id %>/borrar"><button class="suave" type="submit">Quitar</button></form></td>
+    </tr>
+  <% }); %>
+  <% if (lista.length === 0) { %><tr><td colspan="3" class="vacio">Sin materiales todavía.</td></tr><% } %>
+  </tbody>
+</table>
+<%- include('partes/pie') %>

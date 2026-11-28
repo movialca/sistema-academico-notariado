@@ -1,0 +1,46 @@
+<%- include('partes/encabezado') %>
+<h1><%= ev.titulo %></h1>
+<p class="sub"><%= ev.tipo === 'final' ? 'Examen final' : 'Tarea' %> · <%= ev.puntaje %> puntos · <%= ev.materia %> <%= ev.seccion %>
+  — <a href="/evaluaciones/curso/<%= ev.curso_id %>">volver a la lista</a></p>
+
+<% if (!ev.publicada) { %>
+  <div class="aviso">Está en borrador: los alumnos todavía no la ven. Publicala desde la lista cuando termines de cargar las preguntas.</div>
+<% } %>
+
+<div class="tarjeta">
+  <form method="post" action="/evaluaciones/<%= ev.id %>/preguntas">
+    <label for="enunciado">Pregunta</label>
+    <input id="enunciado" name="enunciado" type="text" required style="width:100%">
+    <div class="opciones-carga">
+      <% [1,2,3,4].forEach(function (n) { %>
+        <div class="opcion-carga">
+          <label>
+            <input type="radio" name="correcta" value="<%= n %>" <%= n === 1 ? 'checked' : '' %>>
+            Correcta
+          </label>
+          <input name="op<%= n %>" type="text" placeholder="Opción <%= n %><%= n > 2 ? ' (opcional)' : '' %>" style="width:100%">
+        </div>
+      <% }); %>
+    </div>
+    <button type="submit" style="margin-top:14px">Agregar pregunta</button>
+  </form>
+</div>
+
+<h2><%= preguntas.length %> pregunta<%= preguntas.length === 1 ? '' : 's' %></h2>
+<ol class="lista-preguntas">
+<% preguntas.forEach(function (p) { %>
+  <li>
+    <p class="enunciado"><%= p.enunciado %></p>
+    <ul>
+      <% p.opciones.forEach(function (o) { %>
+        <li class="<%= o.es_correcta ? 'correcta' : '' %>"><%= o.texto %><%= o.es_correcta ? ' ✓' : '' %></li>
+      <% }); %>
+    </ul>
+    <form method="post" action="/evaluaciones/<%= ev.id %>/pregunta/<%= p.id %>/borrar">
+      <button class="suave" type="submit">Quitar</button>
+    </form>
+  </li>
+<% }); %>
+<% if (preguntas.length === 0) { %><li class="vacio">Todavía no cargaste ninguna pregunta.</li><% } %>
+</ol>
+<%- include('partes/pie') %>

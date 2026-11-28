@@ -1,0 +1,79 @@
+<%- include('partes/encabezado') %>
+<h1><%= curso.materia %></h1>
+<p class="sub">Sección <%= curso.seccion %> · Período <%= curso.periodo %></p>
+
+<div class="progreso">
+  <div class="progreso-cifra">
+    <b><%= avance.obtenidoTotal %></b>
+    <span>de <%= avance.maximoTotal %> puntos</span>
+  </div>
+  <div class="progreso-barra" role="img" aria-label="Llevás <%= avance.obtenidoTotal %> de <%= avance.maximoTotal %> puntos">
+    <i style="width: <%= avance.maximoTotal ? Math.min(100, Math.round(avance.obtenidoTotal / avance.maximoTotal * 100)) : 0 %>%"></i>
+  </div>
+  <p class="progreso-pie">
+    <%= avance.entregadas %> de <%= avance.totales %> actividades entregadas<% if (avance.rendimiento !== null && avance.entregadas > 0) { %>,
+    con un <b><%= avance.rendimiento %>%</b> de lo que llevás rendido<% } %>.
+    <% if (avance.completo && avance.calificacion) { %>
+      Tu calificación es <b><%= avance.calificacion %> (<%= avance.enLetras %>)</b>.
+    <% } else { %>
+      La calificación final se calcula sobre 100 puntos, cuando estén publicadas todas las actividades del curso.
+    <% } %>
+  </p>
+</div>
+
+<nav class="pestanas">
+  <a href="/mi-curso/<%= curso.id %>?p=materiales" class="<%= pestana === 'materiales' ? 'activa' : '' %>">Materiales</a>
+  <a href="/mi-curso/<%= curso.id %>?p=tareas" class="<%= pestana === 'tareas' ? 'activa' : '' %>">Tareas</a>
+  <a href="/mi-curso/<%= curso.id %>?p=final" class="<%= pestana === 'final' ? 'activa' : '' %>">Examen final</a>
+</nav>
+
+<% if (pestana === 'materiales') { %>
+  <% if (materiales.length === 0) { %>
+    <p class="vacio">Todavía no hay materiales cargados en este curso.</p>
+  <% } else { %>
+    <ul class="fichas">
+    <% materiales.forEach(function (m) { %>
+      <li>
+        <h3><%= m.titulo %></h3>
+        <% if (m.descripcion) { %><p><%= m.descripcion %></p><% } %>
+        <% if (m.tipo === 'archivo') { %>
+          <a class="boton-enlace" href="/materiales/<%= m.id %>/archivo">Abrir <%= m.archivo_nombre %></a>
+        <% } else { %>
+          <a class="boton-enlace" href="<%= m.url %>" target="_blank" rel="noopener">Abrir el enlace</a>
+        <% } %>
+      </li>
+    <% }); %>
+    </ul>
+  <% } %>
+<% } else { %>
+  <% var items = pestana === 'tareas' ? avance.tareas : avance.finales; %>
+  <% if (items.length === 0) { %>
+    <p class="vacio">
+      <%= pestana === 'tareas' ? 'Todavía no hay tareas publicadas.' : 'Todavía no hay examen final publicado.' %>
+    </p>
+  <% } else { %>
+    <ul class="fichas">
+    <% items.forEach(function (e) { %>
+      <li>
+        <h3><%= e.titulo %></h3>
+        <p class="ficha-dato"><%= e.maximo %> puntos</p>
+        <% if (e.estado === 'entregada') { %>
+          <p class="ficha-estado hecho">Entregada · obtuviste <b><%= e.obtenido %></b> de <%= e.maximo %></p>
+          <a class="boton-enlace" href="/evaluaciones/<%= e.id %>/comprobante">Ver e imprimir mi comprobante</a>
+        <% } else if (e.estado === 'cerrada') { %>
+          <p class="ficha-estado">Cerrada. Ya no se puede rendir.</p>
+        <% } else { %>
+          <p class="ficha-estado">
+            <%= e.estado === 'empezada' ? 'La empezaste y no la enviaste.' : 'Sin rendir.' %>
+            <% if (e.cierra_en) { %>Cierra el <%= new Date(e.cierra_en).toLocaleString('es-PY') %>.<% } %>
+          </p>
+          <a class="boton-enlace fuerte" href="/evaluaciones/<%= e.id %>/rendir">
+            <%= e.estado === 'empezada' ? 'Seguir' : 'Empezar' %>
+          </a>
+        <% } %>
+      </li>
+    <% }); %>
+    </ul>
+  <% } %>
+<% } %>
+<%- include('partes/pie') %>

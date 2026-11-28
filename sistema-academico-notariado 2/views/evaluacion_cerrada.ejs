@@ -1,0 +1,9 @@
+<%- include('partes/encabezado') %>
+<h1><%= ev.titulo %></h1>
+<p class="sub"><%= ev.materia %> · Sección <%= ev.seccion %></p>
+<div class="alerta">
+  Esta evaluación no está disponible en este momento.
+  <% if (ev.cierra_en) { %> Cerró el <%= new Date(ev.cierra_en).toLocaleString('es-PY') %>.<% } %>
+</div>
+<p><a href="/mi-curso/<%= ev.curso_id %>">Volver al curso</a></p>
+<%- include('partes/pie') %>

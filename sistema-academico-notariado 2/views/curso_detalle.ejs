@@ -11,6 +11,11 @@
   </div>
 <% } %>
 
+<p class="accesos">
+  <a class="boton-enlace" href="/materiales/curso/<%= curso.id %>">Materiales</a>
+  <a class="boton-enlace" href="/evaluaciones/curso/<%= curso.id %>">Tareas y examen final</a>
+</p>
+
 <h2>Docentes a cargo</h2>
 <p><%= docentes.map(function (d) { return d.nombre; }).join(', ') || '—' %></p>
 <% if (usuario.rol === 'maestro' && posiblesDocentes.length > 0) { %>

@@ -1,0 +1,23 @@
+<%- include('partes/encabezado') %>
+<h1><%= ev.titulo %></h1>
+<p class="sub"><%= ev.materia %> · <%= ev.puntaje %> puntos · <%= preguntas.length %> preguntas</p>
+
+<% if (ev.instrucciones) { %><div class="aviso"><%= ev.instrucciones %></div><% } %>
+
+<p class="sub">Marcá una respuesta en cada pregunta y enviá al final. Una vez enviada no se puede volver a rendir.</p>
+
+<form method="post" action="/evaluaciones/<%= ev.id %>/rendir" class="examen">
+  <% preguntas.forEach(function (p, i) { %>
+    <fieldset class="pregunta">
+      <legend><span class="numero"><%= i + 1 %></span> <%= p.enunciado %></legend>
+      <% p.opciones.forEach(function (o) { %>
+        <label class="opcion">
+          <input type="radio" name="p<%= p.id %>" value="<%= o.id %>">
+          <span><%= o.texto %></span>
+        </label>
+      <% }); %>
+    </fieldset>
+  <% }); %>
+  <button type="submit" class="enviar">Enviar mis respuestas</button>
+</form>
+<%- include('partes/pie') %>

@@ -1,0 +1,335 @@
+'use strict';
+
+const express = require('express');
+const { filas, unaFila, consultar, enTransaccion } = require('../db');
+const { requiereRol } = require('../auth');
+
+const router = express.Router();
+
+function mezclar(lista) {
+  const a = [...lista];
+  for (let i = a.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+async function traerEvaluacion(id) {
+  return unaFila(
+    `SELECT e.*, c.id AS curso_id, c.periodo, m.nombre AS materia, s.nombre AS seccion
+       FROM evaluacion e
+       JOIN curso c   ON c.id = e.curso_id
+       JOIN materia m ON m.id = c.materia_id
+       JOIN seccion s ON s.id = c.seccion_id
+      WHERE e.id = $1`,
+    [id]
+  );
+}
+
+async function matriculaDe(usuarioId, cursoId) {
+  return unaFila(
+    "SELECT id FROM matricula WHERE alumno_id = $1 AND curso_id = $2 AND estado = 'activa'",
+    [usuarioId, cursoId]
+  );
+}
+
+function estaAbierta(ev) {
+  const ahora = new Date();
+  if (!ev.publicada) return false;
+  if (ev.abre_en && new Date(ev.abre_en) > ahora) return false;
+  if (ev.cierra_en && new Date(ev.cierra_en) < ahora) return false;
+  return true;
+}
+
+/* ============ Docente: crear y editar ============ */
+
+router.get('/curso/:cursoId', requiereRol('maestro', 'docente'), async (req, res, next) => {
+  try {
+    const curso = await unaFila(
+      `SELECT c.id, c.periodo, m.nombre AS materia, s.nombre AS seccion
+         FROM curso c JOIN materia m ON m.id = c.materia_id JOIN seccion s ON s.id = c.seccion_id
+        WHERE c.id = $1`,
+      [req.params.cursoId]
+    );
+    if (!curso) return res.status(404).render('error', { titulo: 'No encontrado', mensaje: 'Ese curso no existe.' });
+
+    const lista = await filas(
+      `SELECT e.id, e.tipo, e.titulo, e.puntaje, e.publicada, e.abre_en, e.cierra_en,
+              (SELECT count(*) FROM pregunta p WHERE p.evaluacion_id = e.id) AS preguntas,
+              (SELECT count(*) FROM intento i WHERE i.evaluacion_id = e.id AND i.enviado_en IS NOT NULL) AS entregas
+         FROM evaluacion e WHERE e.curso_id = $1 ORDER BY e.tipo DESC, e.creado_en`,
+      [curso.id]
+    );
+
+    return res.render('evaluaciones', { titulo: `Evaluaciones · ${curso.materia}`, curso, lista });
+  } catch (error) {
+    return next(error);
+  }
+});
+
+router.post('/curso/:cursoId', requiereRol('maestro', 'docente'), async (req, res, next) => {
+  try {
+    const titulo = (req.body.titulo || '').trim();
+    const tipo = req.body.tipo === 'final' ? 'final' : 'tarea';
+    const puntaje = Number(req.body.puntaje) || (tipo === 'final' ? 60 : 10);
+
+    if (!titulo) {
+      req.session.aviso = 'Poné un título.';
+      return res.redirect(`/evaluaciones/curso/${req.params.cursoId}`);
+    }
+
+    const ev = await unaFila(
+      `INSERT INTO evaluacion (curso_id, tipo, titulo, instrucciones, puntaje, minutos, creado_por)
+       VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
+      [
+        req.params.cursoId, tipo, titulo,
+        (req.body.instrucciones || '').trim() || null,
+        puntaje,
+        Number(req.body.minutos) || null,
+        req.session.usuario.id
+      ]
+    );
+
+    return res.redirect(`/evaluaciones/${ev.id}/preguntas`);
+  } catch (error) {
+    return next(error);
+  }
+});
+
+router.get('/:id/preguntas', requiereRol('maestro', 'docente'), async (req, res, next) => {
+  try {
+    const ev = await traerEvaluacion(req.params.id);
+    if (!ev) return res.status(404).render('error', { titulo: 'No encontrada', mensaje: 'Esa evaluación no existe.' });
+
+    const preguntas = await filas('SELECT id, orden, enunciado FROM pregunta WHERE evaluacion_id = $1 ORDER BY orden, id', [ev.id]);
+    for (const p of preguntas) {
+      p.opciones = await filas('SELECT id, texto, es_correcta FROM opcion WHERE pregunta_id = $1 ORDER BY orden, id', [p.id]);
+    }
+
+    return res.render('evaluacion_preguntas', { titulo: ev.titulo, ev, preguntas });
+  } catch (error) {
+    return next(error);
+  }
+});
+
+router.post('/:id/preguntas', requiereRol('maestro', 'docente'), async (req, res, next) => {
+  try {
+    const ev = await traerEvaluacion(req.params.id);
+    if (!ev) return res.redirect('/cursos');
+
+    const enunciado = (req.body.enunciado || '').trim();
+    const textos = [req.body.op1, req.body.op2, req.body.op3, req.body.op4].map((t) => (t || '').trim());
+    const correcta = Number(req.body.correcta);
+
+    if (!enunciado || textos.filter(Boolean).length < 2 || !correcta || !textos[correcta - 1]) {
+      req.session.aviso = 'Hacen falta el enunciado, al menos dos opciones y marcar cuál es la correcta.';
+      return res.redirect(`/evaluaciones/${ev.id}/preguntas`);
+    }
+
+    await enTransaccion(async (cliente) => {
+      const { rows } = await cliente.query(
+        'INSERT INTO pregunta (evaluacion_id, orden, enunciado) VALUES ($1, (SELECT coalesce(max(orden), 0) + 1 FROM pregunta WHERE evaluacion_id = $1), $2) RETURNING id',
+        [ev.id, enunciado]
+      );
+      const preguntaId = rows[0].id;
+      for (let i = 0; i < textos.length; i += 1) {
+        if (!textos[i]) continue;
+        await cliente.query(
+          'INSERT INTO opcion (pregunta_id, orden, texto, es_correcta) VALUES ($1, $2, $3, $4)',
+          [preguntaId, i + 1, textos[i], correcta === i + 1]
+        );
+      }
+    });
+
+    req.session.aviso = 'Pregunta agregada.';
+    return res.redirect(`/evaluaciones/${ev.id}/preguntas`);
+  } catch (error) {
+    return next(error);
+  }
+});
+
+router.post('/:id/pregunta/:preguntaId/borrar', requiereRol('maestro', 'docente'), async (req, res, next) => {
+  try {
+    await consultar('DELETE FROM pregunta WHERE id = $1 AND evaluacion_id = $2', [req.params.preguntaId, req.params.id]);
+    req.session.aviso = 'Pregunta eliminada.';
+    return res.redirect(`/evaluaciones/${req.params.id}/preguntas`);
+  } catch (error) {
+    return next(error);
+  }
+});
+
+router.post('/:id/publicar', requiereRol('maestro', 'docente'), async (req, res, next) => {
+  try {
+    const ev = await traerEvaluacion(req.params.id);
+    if (!ev) return res.redirect('/cursos');
+
+    const { count } = await unaFila('SELECT count(*)::int AS count FROM pregunta WHERE evaluacion_id = $1', [ev.id]);
+    if (!ev.publicada && count === 0) {
+      req.session.aviso = 'Agregá al menos una pregunta antes de publicar.';
+      return res.redirect(`/evaluaciones/${ev.id}/preguntas`);
+    }
+
+    await consultar('UPDATE evaluacion SET publicada = NOT publicada WHERE id = $1', [ev.id]);
+    req.session.aviso = ev.publicada ? 'Evaluación oculta para los alumnos.' : 'Evaluación publicada.';
+    return res.redirect(`/evaluaciones/curso/${ev.curso_id}`);
+  } catch (error) {
+    return next(error);
+  }
+});
+
+router.get('/:id/resultados', requiereRol('maestro', 'docente'), async (req, res, next) => {
+  try {
+    const ev = await traerEvaluacion(req.params.id);
+    if (!ev) return res.status(404).render('error', { titulo: 'No encontrada', mensaje: 'Esa evaluación no existe.' });
+
+    const resultados = await filas(
+      `SELECT u.nombre, u.cedula, u.es_prueba, i.enviado_en, i.puntaje, i.aciertos
+         FROM matricula mt
+         JOIN usuario u ON u.id = mt.alumno_id
+         LEFT JOIN intento i ON i.matricula_id = mt.id AND i.evaluacion_id = $1
+        WHERE mt.curso_id = $2 AND mt.estado = 'activa'
+        ORDER BY u.nombre`,
+      [ev.id, ev.curso_id]
+    );
+
+    const porPregunta = await filas(
+      `SELECT p.enunciado,
+              count(r.id) FILTER (WHERE r.correcta) AS aciertos,
+              count(r.id) AS respondidas
+         FROM pregunta p
+         LEFT JOIN respuesta r ON r.pregunta_id = p.id
+        WHERE p.evaluacion_id = $1
+        GROUP BY p.id, p.enunciado, p.orden ORDER BY p.orden`,
+      [ev.id]
+    );
+
+    return res.render('evaluacion_resultados', { titulo: `Resultados · ${ev.titulo}`, ev, resultados, porPregunta });
+  } catch (error) {
+    return next(error);
+  }
+});
+
+/* ============ Alumno: rendir ============ */
+
+router.get('/:id/rendir', async (req, res, next) => {
+  try {
+    const usuario = req.session.usuario;
+    const ev = await traerEvaluacion(req.params.id);
+    if (!ev) return res.status(404).render('error', { titulo: 'No encontrada', mensaje: 'Esa evaluación no existe.' });
+
+    const matricula = await matriculaDe(usuario.id, ev.curso_id);
+    if (!matricula) {
+      return res.status(403).render('error', { titulo: 'Sin permiso', mensaje: 'No estás matriculado en ese curso.' });
+    }
+
+    let intento = await unaFila('SELECT * FROM intento WHERE evaluacion_id = $1 AND matricula_id = $2', [ev.id, matricula.id]);
+    if (intento && intento.enviado_en) return res.redirect(`/evaluaciones/${ev.id}/comprobante`);
+
+    if (!estaAbierta(ev)) {
+      return res.render('evaluacion_cerrada', { titulo: ev.titulo, ev });
+    }
+
+    if (!intento) {
+      const ids = (await filas('SELECT id FROM pregunta WHERE evaluacion_id = $1', [ev.id])).map((p) => p.id);
+      if (ids.length === 0) {
+        return res.render('evaluacion_cerrada', { titulo: ev.titulo, ev });
+      }
+      intento = await unaFila(
+        'INSERT INTO intento (evaluacion_id, matricula_id, orden) VALUES ($1, $2, $3) RETURNING *',
+        [ev.id, matricula.id, mezclar(ids)]
+      );
+    }
+
+    const preguntas = [];
+    for (const pid of intento.orden) {
+      const p = await unaFila('SELECT id, enunciado FROM pregunta WHERE id = $1', [pid]);
+      if (!p) continue;
+      p.opciones = mezclar(await filas('SELECT id, texto FROM opcion WHERE pregunta_id = $1', [pid]));
+      preguntas.push(p);
+    }
+
+    return res.render('evaluacion_rendir', { titulo: ev.titulo, ev, preguntas, intento });
+  } catch (error) {
+    return next(error);
+  }
+});
+
+router.post('/:id/rendir', async (req, res, next) => {
+  try {
+    const usuario = req.session.usuario;
+    const ev = await traerEvaluacion(req.params.id);
+    if (!ev) return res.redirect('/');
+
+    const matricula = await matriculaDe(usuario.id, ev.curso_id);
+    if (!matricula) return res.status(403).render('error', { titulo: 'Sin permiso', mensaje: 'No estás matriculado en ese curso.' });
+
+    const intento = await unaFila('SELECT * FROM intento WHERE evaluacion_id = $1 AND matricula_id = $2', [ev.id, matricula.id]);
+    if (!intento) return res.redirect(`/evaluaciones/${ev.id}/rendir`);
+    if (intento.enviado_en) return res.redirect(`/evaluaciones/${ev.id}/comprobante`);
+
+    await enTransaccion(async (cliente) => {
+      const { rows: preguntas } = await cliente.query('SELECT id FROM pregunta WHERE evaluacion_id = $1', [ev.id]);
+      let aciertos = 0;
+
+      for (const p of preguntas) {
+        const elegida = Number(req.body[`p${p.id}`]) || null;
+        let correcta = false;
+        if (elegida) {
+          const { rows } = await cliente.query('SELECT es_correcta FROM opcion WHERE id = $1 AND pregunta_id = $2', [elegida, p.id]);
+          correcta = Boolean(rows[0] && rows[0].es_correcta);
+        }
+        if (correcta) aciertos += 1;
+        await cliente.query(
+          `INSERT INTO respuesta (intento_id, pregunta_id, opcion_id, correcta) VALUES ($1, $2, $3, $4)
+           ON CONFLICT (intento_id, pregunta_id) DO UPDATE SET opcion_id = EXCLUDED.opcion_id, correcta = EXCLUDED.correcta`,
+          [intento.id, p.id, elegida, correcta]
+        );
+      }
+
+      const puntaje = preguntas.length ? Math.round((aciertos * ev.puntaje / preguntas.length) * 100) / 100 : 0;
+      await cliente.query('UPDATE intento SET enviado_en = now(), puntaje = $1, aciertos = $2 WHERE id = $3', [puntaje, aciertos, intento.id]);
+    });
+
+    return res.redirect(`/evaluaciones/${ev.id}/comprobante`);
+  } catch (error) {
+    return next(error);
+  }
+});
+
+router.get('/:id/comprobante', async (req, res, next) => {
+  try {
+    const usuario = req.session.usuario;
+    const ev = await traerEvaluacion(req.params.id);
+    if (!ev) return res.status(404).render('error', { titulo: 'No encontrada', mensaje: 'Esa evaluación no existe.' });
+
+    let alumnoId = usuario.id;
+    if (usuario.rol !== 'alumno' && req.query.alumno) alumnoId = Number(req.query.alumno);
+
+    const matricula = await matriculaDe(alumnoId, ev.curso_id);
+    if (!matricula) return res.status(403).render('error', { titulo: 'Sin permiso', mensaje: 'No hay matrícula en ese curso.' });
+
+    const alumno = await unaFila('SELECT nombre, cedula FROM usuario WHERE id = $1', [alumnoId]);
+    const intento = await unaFila('SELECT * FROM intento WHERE evaluacion_id = $1 AND matricula_id = $2', [ev.id, matricula.id]);
+    if (!intento || !intento.enviado_en) return res.redirect(`/evaluaciones/${ev.id}/rendir`);
+
+    const detalle = [];
+    for (const pid of intento.orden.length ? intento.orden : []) {
+      const p = await unaFila('SELECT id, enunciado FROM pregunta WHERE id = $1', [pid]);
+      if (!p) continue;
+      const r = await unaFila(
+        `SELECT r.correcta, o.texto AS elegida FROM respuesta r
+           LEFT JOIN opcion o ON o.id = r.opcion_id
+          WHERE r.intento_id = $1 AND r.pregunta_id = $2`,
+        [intento.id, p.id]
+      );
+      detalle.push({ enunciado: p.enunciado, elegida: r && r.elegida, correcta: Boolean(r && r.correcta) });
+    }
+
+    return res.render('comprobante', { titulo: `Comprobante · ${ev.titulo}`, ev, alumno, intento, detalle });
+  } catch (error) {
+    return next(error);
+  }
+});
+
+module.exports = router;

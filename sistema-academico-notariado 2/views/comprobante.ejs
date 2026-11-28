@@ -1,0 +1,45 @@
+<%- include('partes/encabezado') %>
+<div class="solo-pantalla">
+  <h1>Comprobante de <%= ev.tipo === 'final' ? 'examen final' : 'tarea' %></h1>
+  <p class="sub">Imprimí esta hoja y agregale la portada institucional antes de presentarla.</p>
+  <p><button type="button" onclick="window.print()">Imprimir</button>
+    <a class="boton-enlace" href="/mi-curso/<%= ev.curso_id %>">Volver al curso</a></p>
+</div>
+
+<article class="comprobante">
+  <header class="comprobante-cabeza">
+    <p class="programa">Notariado y Escribanía Pública</p>
+    <h2 class="comprobante-titulo"><%= ev.titulo %></h2>
+    <dl class="comprobante-datos">
+      <div><dt>Materia</dt><dd><%= ev.materia %></dd></div>
+      <div><dt>Sección</dt><dd><%= ev.seccion %></dd></div>
+      <div><dt>Período</dt><dd><%= ev.periodo %></dd></div>
+      <div><dt>Alumno</dt><dd><%= alumno.nombre %></dd></div>
+      <div><dt>C.I. Nro.</dt><dd><%= alumno.cedula %></dd></div>
+      <div><dt>Enviado</dt><dd><%= new Date(intento.enviado_en).toLocaleString('es-PY') %></dd></div>
+    </dl>
+  </header>
+
+  <p class="comprobante-puntaje">
+    Puntaje obtenido: <b><%= intento.puntaje %></b> de <%= ev.puntaje %>
+    · <%= intento.aciertos %> respuestas correctas de <%= detalle.length %>
+  </p>
+
+  <ol class="comprobante-detalle">
+  <% detalle.forEach(function (d) { %>
+    <li>
+      <p class="enunciado"><%= d.enunciado %></p>
+      <p class="respuesta">
+        Respondiste: <%= d.elegida || 'sin responder' %>
+        <span class="marca-<%= d.correcta ? 'ok' : 'mal' %>"><%= d.correcta ? 'correcta' : 'incorrecta' %></span>
+      </p>
+    </li>
+  <% }); %>
+  </ol>
+
+  <div class="comprobante-firma">
+    <div><span></span><p>Firma del alumno</p></div>
+    <div><span></span><p>Firma del docente</p></div>
+  </div>
+</article>
+<%- include('partes/pie') %>

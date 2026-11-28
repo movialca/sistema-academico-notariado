@@ -49,6 +49,9 @@ app.use('/materias', requiereIngreso, require('./routes/materias'));
 app.use('/secciones', requiereIngreso, require('./routes/secciones'));
 app.use('/cursos', requiereIngreso, require('./routes/cursos'));
 app.use('/importar', requiereIngreso, require('./routes/importar'));
+app.use('/materiales', requiereIngreso, require('./routes/materiales'));
+app.use('/evaluaciones', requiereIngreso, require('./routes/evaluaciones'));
+app.use('/mi-curso', requiereIngreso, require('./routes/micurso'));
 
 app.use((req, res) => {
   res.status(404).render('error', {
