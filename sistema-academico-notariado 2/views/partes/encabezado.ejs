@@ -13,11 +13,15 @@
   <a class="marca" href="/">Sistema académico</a>
   <nav>
     <% if (sesion.rol !== 'alumno') { %>
-      <a href="/cursos">Cursos</a>
+      <a href="/cursos"><%= sesion.rol === "docente" ? "Mis cursos" : "Cursos" %></a>
+      <% if (sesion.rol === "maestro") { %>
+      <a href="/docentes">Docentes</a>
       <a href="/alumnos">Alumnos</a>
+      <a href="/alumnos/credenciales">Credenciales de alumnos</a>
       <a href="/materias">Materias</a>
       <a href="/secciones">Secciones</a>
-      <% if (sesion.rol === 'maestro') { %><a href="/importar">Importar</a><% } %>
+      <a href="/importar">Importar</a>
+      <% } %>
     <% } %>
   </nav>
   <form method="post" action="/salir" class="salir">

@@ -2,7 +2,7 @@
 
 const express = require('express');
 const { filas, unaFila, consultar, enTransaccion } = require('../db');
-const { requiereRol } = require('../auth');
+const { requiereRol, requiereCurso, autorizarCurso } = require('../auth');
 
 const router = express.Router();
 
@@ -44,7 +44,7 @@ function estaAbierta(ev) {
 
 /* ============ Docente: crear y editar ============ */
 
-router.get('/curso/:cursoId', requiereRol('maestro', 'docente'), async (req, res, next) => {
+router.get('/curso/:cursoId', requiereRol('maestro', 'docente'), requiereCurso('cursoId'), async (req, res, next) => {
   try {
     const curso = await unaFila(
       `SELECT c.id, c.periodo, m.nombre AS materia, s.nombre AS seccion
@@ -68,7 +68,7 @@ router.get('/curso/:cursoId', requiereRol('maestro', 'docente'), async (req, res
   }
 });
 
-router.post('/curso/:cursoId', requiereRol('maestro', 'docente'), async (req, res, next) => {
+router.post('/curso/:cursoId', requiereRol('maestro', 'docente'), requiereCurso('cursoId'), async (req, res, next) => {
   try {
     const titulo = (req.body.titulo || '').trim();
     const tipo = req.body.tipo === 'final' ? 'final' : 'tarea';
@@ -101,6 +101,7 @@ router.get('/:id/preguntas', requiereRol('maestro', 'docente'), async (req, res,
   try {
     const ev = await traerEvaluacion(req.params.id);
     if (!ev) return res.status(404).render('error', { titulo: 'No encontrada', mensaje: 'Esa evaluación no existe.' });
+    if (!(await autorizarCurso(req, res, ev.curso_id))) return;
 
     const preguntas = await filas('SELECT id, orden, enunciado FROM pregunta WHERE evaluacion_id = $1 ORDER BY orden, id', [ev.id]);
     for (const p of preguntas) {
@@ -117,6 +118,7 @@ router.post('/:id/preguntas', requiereRol('maestro', 'docente'), async (req, res
   try {
     const ev = await traerEvaluacion(req.params.id);
     if (!ev) return res.redirect('/cursos');
+    if (!(await autorizarCurso(req, res, ev.curso_id))) return;
 
     const enunciado = (req.body.enunciado || '').trim();
     const textos = [req.body.op1, req.body.op2, req.body.op3, req.body.op4].map((t) => (t || '').trim());
@@ -151,6 +153,9 @@ router.post('/:id/preguntas', requiereRol('maestro', 'docente'), async (req, res
 
 router.post('/:id/pregunta/:preguntaId/borrar', requiereRol('maestro', 'docente'), async (req, res, next) => {
   try {
+    const ev = await traerEvaluacion(req.params.id);
+    if (!ev) return res.redirect('/cursos');
+    if (!(await autorizarCurso(req, res, ev.curso_id))) return;
     await consultar('DELETE FROM pregunta WHERE id = $1 AND evaluacion_id = $2', [req.params.preguntaId, req.params.id]);
     req.session.aviso = 'Pregunta eliminada.';
     return res.redirect(`/evaluaciones/${req.params.id}/preguntas`);
@@ -163,6 +168,7 @@ router.post('/:id/publicar', requiereRol('maestro', 'docente'), async (req, res,
   try {
     const ev = await traerEvaluacion(req.params.id);
     if (!ev) return res.redirect('/cursos');
+    if (!(await autorizarCurso(req, res, ev.curso_id))) return;
 
     const { count } = await unaFila('SELECT count(*)::int AS count FROM pregunta WHERE evaluacion_id = $1', [ev.id]);
     if (!ev.publicada && count === 0) {
@@ -182,6 +188,7 @@ router.get('/:id/resultados', requiereRol('maestro', 'docente'), async (req, res
   try {
     const ev = await traerEvaluacion(req.params.id);
     if (!ev) return res.status(404).render('error', { titulo: 'No encontrada', mensaje: 'Esa evaluación no existe.' });
+    if (!(await autorizarCurso(req, res, ev.curso_id))) return;
 
     const resultados = await filas(
       `SELECT u.nombre, u.cedula, u.es_prueba, i.enviado_en, i.puntaje, i.aciertos
@@ -306,6 +313,7 @@ router.get('/:id/comprobante', async (req, res, next) => {
     let alumnoId = usuario.id;
     if (usuario.rol !== 'alumno' && req.query.alumno) alumnoId = Number(req.query.alumno);
 
+    if (usuario.rol === 'docente' && !(await autorizarCurso(req, res, ev.curso_id))) return;
     const matricula = await matriculaDe(alumnoId, ev.curso_id);
     if (!matricula) return res.status(403).render('error', { titulo: 'Sin permiso', mensaje: 'No hay matrícula en ese curso.' });
 

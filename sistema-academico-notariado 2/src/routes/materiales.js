@@ -3,7 +3,7 @@
 const express = require('express');
 const multer = require('multer');
 const { filas, unaFila, consultar } = require('../db');
-const { requiereRol } = require('../auth');
+const { requiereRol, requiereCurso, autorizarCurso, docenteAsignado } = require('../auth');
 
 const router = express.Router();
 const LIMITE_MB = 8;
@@ -11,7 +11,7 @@ const subida = multer({ storage: multer.memoryStorage(), limits: { fileSize: LIM
 
 async function puedeVerCurso(req, cursoId) {
   const usuario = req.session.usuario;
-  if (usuario.rol !== 'alumno') return true;
+  if (usuario.rol !== 'alumno') return docenteAsignado(usuario, cursoId);
   const m = await unaFila(
     "SELECT id FROM matricula WHERE curso_id = $1 AND alumno_id = $2 AND estado = 'activa'",
     [cursoId, usuario.id]
@@ -41,7 +41,7 @@ router.get('/:id/archivo', async (req, res, next) => {
 });
 
 /** Administración de materiales de un curso (docente y maestro). */
-router.get('/curso/:cursoId', requiereRol('maestro', 'docente'), async (req, res, next) => {
+router.get('/curso/:cursoId', requiereRol('maestro', 'docente'), requiereCurso('cursoId'), async (req, res, next) => {
   try {
     const curso = await unaFila(
       `SELECT c.id, c.periodo, m.nombre AS materia, s.nombre AS seccion
@@ -63,7 +63,7 @@ router.get('/curso/:cursoId', requiereRol('maestro', 'docente'), async (req, res
   }
 });
 
-router.post('/curso/:cursoId', requiereRol('maestro', 'docente'), subida.single('archivo'), async (req, res, next) => {
+router.post('/curso/:cursoId', requiereRol('maestro', 'docente'), requiereCurso('cursoId'), subida.single('archivo'), async (req, res, next) => {
   try {
     const cursoId = req.params.cursoId;
     const titulo = (req.body.titulo || '').trim();
@@ -107,6 +107,7 @@ router.post('/:id/borrar', requiereRol('maestro', 'docente'), async (req, res, n
   try {
     const m = await unaFila('SELECT curso_id FROM material WHERE id = $1', [req.params.id]);
     if (!m) return res.redirect('/cursos');
+    if (!(await autorizarCurso(req, res, m.curso_id))) return;
     await consultar('DELETE FROM material WHERE id = $1', [req.params.id]);
     req.session.aviso = 'Material eliminado.';
     return res.redirect(`/materiales/curso/${m.curso_id}`);

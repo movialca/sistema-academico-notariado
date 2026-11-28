@@ -1,6 +1,23 @@
 <%- include('partes/encabezado') %>
-<h1>Cursos</h1>
-<p class="sub">Un curso es una materia dictada a una sección en un período.</p>
+<h1><%= titulo %></h1>
+<% if (usuario.rol === 'docente' && lista.length === 0) { %>
+  <p class="vacio">Todavía no tenés cursos asignados.</p>
+<% } %>
+<% if (usuario.rol === 'docente') { %>
+<div class="accesos">
+  <% lista.forEach(function (c) { %>
+    <section class="tarjeta">
+      <h2><%= c.materia %> · <%= c.seccion %></h2>
+      <p><%= c.periodo %> · <%= c.matriculados %> matriculados<%= c.cerrado ? ' · Cerrado' : '' %></p>
+      <p class="accesos">
+        <a class="boton-enlace" href="/cursos/<%= c.id %>">Matriculados</a>
+        <a class="boton-enlace" href="/materiales/curso/<%= c.id %>">Materiales</a>
+        <a class="boton-enlace" href="/evaluaciones/curso/<%= c.id %>">Evaluaciones</a>
+      </p>
+    </section>
+  <% }); %>
+</div>
+<% } else { %>
 <% if (usuario.rol === 'maestro') { %>
 <div class="tarjeta">
   <form method="post" action="/cursos" class="linea">
@@ -36,4 +53,5 @@
   <% if (lista.length === 0) { %><tr><td colspan="6" class="vacio">Sin cursos todavía.</td></tr><% } %>
   </tbody>
 </table>
+<% } %>
 <%- include('partes/pie') %>

@@ -43,7 +43,7 @@
   <tbody>
   <% matriculados.forEach(function (m) { %>
     <tr>
-      <td><a href="/alumnos/<%= m.alumno_id %>"><%= m.nombre %></a><% if (m.es_prueba) { %> <span class="marca-prueba">prueba</span><% } %></td>
+      <td><% if (usuario.rol === 'maestro') { %><a href="/alumnos/<%= m.alumno_id %>"><%= m.nombre %></a><% } else { %><%= m.nombre %><% } %><% if (m.es_prueba) { %> <span class="marca-prueba">prueba</span><% } %></td>
       <td><%= m.cedula %></td>
       <td><%= m.estado %></td>
       <td>

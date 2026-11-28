@@ -1,0 +1,61 @@
+<%- include('partes/encabezado') %>
+<h1>Docentes</h1>
+<section class="tarjeta">
+  <h2>Crear docente</h2>
+  <form method="post" action="/docentes" class="linea">
+    <div><label for="nombre">Nombre completo</label><input id="nombre" name="nombre" required></div>
+    <div><label for="cedula">Cédula</label><input id="cedula" name="cedula" inputmode="numeric" required></div>
+    <div><label for="clave">Contraseña inicial</label><input id="clave" name="clave" type="password" minlength="12" autocomplete="new-password" required></div>
+    <button>Crear docente</button>
+  </form>
+</section>
+<% if (!docentes.length) { %><p class="vacio">Todavía no hay docentes registrados.</p><% } %>
+<% docentes.forEach(function (d) {
+  const ruta = '/docentes/' + d.id;
+  const ids = new Set(asignaciones.filter(a => a.usuario_id === d.id).map(a => a.curso_id));
+  const disponibles = cursos.filter(c => !ids.has(c.id));
+%>
+  <section class="tarjeta">
+    <h2><%= d.nombre %></h2>
+    <p>Cédula <%= d.cedula %> · <%= d.activo ? 'Cuenta activa' : 'Cuenta inactiva' %></p>
+    <form method="post" action="<%= ruta %>/editar" class="linea">
+      <div><label for="nombre-<%= d.id %>">Nombre</label><input id="nombre-<%= d.id %>" name="nombre" value="<%= d.nombre %>" required></div>
+      <div><label for="activo-<%= d.id %>">Estado</label>
+        <select id="activo-<%= d.id %>" name="activo">
+          <option value="si" <%= d.activo ? 'selected' : '' %>>Activo</option>
+          <option value="no" <%= d.activo ? '' : 'selected' %>>Inactivo</option>
+        </select>
+      </div>
+      <button>Guardar datos</button>
+    </form>
+    <details>
+      <summary>Restablecer contraseña</summary>
+      <form method="post" action="<%= ruta %>/clave" class="linea">
+        <div><label for="clave-<%= d.id %>">Nueva contraseña</label><input id="clave-<%= d.id %>" name="clave" type="password" minlength="12" autocomplete="new-password" required></div>
+        <button>Guardar contraseña</button>
+      </form>
+    </details>
+    <h3>Cursos asignados</h3>
+    <% if (!ids.size) { %><p class="vacio">Sin cursos asignados.</p><% } %>
+    <% cursos.filter(c => ids.has(c.id)).forEach(function (c) { %>
+      <form method="post" action="<%= ruta %>/cursos" class="linea">
+        <input type="hidden" name="curso" value="<%= c.id %>">
+        <span><%= c.materia %> · <%= c.seccion %> · <%= c.periodo %></span>
+        <button name="accion" value="quitar" class="suave">Quitar</button>
+      </form>
+    <% }); %>
+    <% if (d.activo && disponibles.length) { %>
+      <form method="post" action="<%= ruta %>/cursos" class="linea">
+        <div><label for="curso-<%= d.id %>">Asignar curso</label>
+          <select id="curso-<%= d.id %>" name="curso" required>
+            <% disponibles.forEach(function (c) { %>
+              <option value="<%= c.id %>"><%= c.materia %> · <%= c.seccion %> · <%= c.periodo %></option>
+            <% }); %>
+          </select>
+        </div>
+        <button>Asignar</button>
+      </form>
+    <% } %>
+  </section>
+<% }); %>
+<%- include('partes/pie') %>

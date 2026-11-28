@@ -44,6 +44,7 @@ app.use((req, res, next) => {
 
 app.use('/', require('./routes/ingreso'));
 app.use('/', requiereIngreso, require('./routes/inicio'));
+app.use('/docentes', requiereIngreso, require('./routes/docentes'));
 app.use('/alumnos', requiereIngreso, require('./routes/alumnos'));
 app.use('/materias', requiereIngreso, require('./routes/materias'));
 app.use('/secciones', requiereIngreso, require('./routes/secciones'));

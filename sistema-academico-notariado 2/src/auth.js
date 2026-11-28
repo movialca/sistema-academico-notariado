@@ -33,11 +33,44 @@ async function autenticar(cedula, clave) {
   return { id: usuario.id, cedula: usuario.cedula, nombre: usuario.nombre, rol: usuario.rol };
 }
 
-function requiereIngreso(req, res, next) {
+async function requiereIngreso(req, res, next) {
   if (!req.session.usuario) {
     return res.redirect('/ingresar');
   }
+  if (req.session.usuario.rol === 'docente' && !res.locals.docenteVerificado) {
+    const actual = await unaFila(
+      "SELECT nombre, cedula FROM usuario WHERE id = $1 AND activo AND rol = 'docente'",
+      [req.session.usuario.id]
+    );
+    if (!actual) {
+      delete req.session.usuario;
+      return res.redirect('/ingresar');
+    }
+    res.locals.usuario = { ...req.session.usuario, ...actual };
+    res.locals.docenteVerificado = true;
+  }
   return next();
+}
+
+async function docenteAsignado(usuario, cursoId) {
+  if (usuario.rol === 'maestro') return true;
+  if (usuario.rol !== 'docente' || !/^\d{1,10}$/.test(String(cursoId)) || Number(cursoId) > 2147483647) return false;
+  return Boolean(await unaFila(
+    'SELECT 1 FROM curso_docente WHERE curso_id = $1 AND usuario_id = $2',
+    [cursoId, usuario.id]
+  ));
+}
+
+async function autorizarCurso(req, res, cursoId) {
+  if (await docenteAsignado(req.session.usuario, cursoId)) return true;
+  res.status(403).render('error', { titulo: 'Sin permiso', mensaje: 'Ese curso no está entre tus asignaciones.' });
+  return false;
+}
+
+function requiereCurso(parametro) {
+  return async (req, res, next) => {
+    if (await autorizarCurso(req, res, req.params[parametro])) next();
+  };
 }
 
 /** requiereRol('maestro') o requiereRol('maestro', 'docente') */
@@ -56,4 +89,4 @@ function requiereRol(...roles) {
   };
 }
 
-module.exports = { hashear, verificar, normalizarCedula, autenticar, requiereIngreso, requiereRol };
+module.exports = { docenteAsignado, autorizarCurso, requiereCurso, hashear, verificar, normalizarCedula, autenticar, requiereIngreso, requiereRol };

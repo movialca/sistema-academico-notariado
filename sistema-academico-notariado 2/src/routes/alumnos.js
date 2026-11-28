@@ -1,13 +1,17 @@
 'use strict';
 
 const express = require('express');
+const { randomBytes } = require('node:crypto');
+const bcrypt = require('bcryptjs');
+const ExcelJS = require('exceljs');
+const { enTransaccion } = require('../db');
 const { filas, unaFila, consultar } = require('../db');
 const { requiereRol, hashear, normalizarCedula } = require('../auth');
 
 const router = express.Router();
 
 // Maestro y docente ven el padrón; solo el maestro lo modifica.
-router.get('/', requiereRol('maestro', 'docente'), async (req, res, next) => {
+router.get('/', requiereRol('maestro'), async (req, res, next) => {
   try {
     const busqueda = (req.query.q || '').trim();
     const parametros = [];
@@ -80,7 +84,45 @@ router.post('/nuevo', requiereRol('maestro'), async (req, res, next) => {
   }
 });
 
-router.get('/:id', requiereRol('maestro', 'docente'), async (req, res, next) => {
+router.get('/credenciales', requiereRol('maestro'), (req, res) => {
+  res.render('credenciales_alumnos', { titulo: 'Credenciales de alumnos' });
+});
+
+router.post('/credenciales', requiereRol('maestro'), async (req, res) => {
+  if (req.body.confirmacion !== 'RENOVAR') {
+    req.session.aviso = 'Escribí RENOVAR para confirmar el cambio de contraseñas.';
+    return res.redirect('/alumnos/credenciales');
+  }
+
+  const archivo = await enTransaccion(async (cliente) => {
+    const { rows: alumnos } = await cliente.query(
+      "SELECT id, nombre, cedula FROM usuario WHERE rol = 'alumno' AND activo AND NOT es_prueba ORDER BY nombre FOR UPDATE"
+    );
+    if (!alumnos.length) return null;
+
+    const libro = new ExcelJS.Workbook();
+    const hoja = libro.addWorksheet('Credenciales');
+    hoja.addRow(['Alumno', 'Usuario', 'Contraseña']);
+    for (const alumno of alumnos) {
+      const clave = randomBytes(15).toString('base64url');
+      const hash = await bcrypt.hash(clave, 10);
+      await cliente.query('UPDATE usuario SET password_hash = $1 WHERE id = $2', [hash, alumno.id]);
+      hoja.addRow([alumno.nombre, alumno.cedula, clave]);
+    }
+    return libro.xlsx.writeBuffer();
+  });
+
+  if (!archivo) {
+    req.session.aviso = 'No hay alumnos activos para renovar.';
+    return res.redirect('/alumnos/credenciales');
+  }
+
+  res.set('Cache-Control', 'no-store');
+  res.attachment('Credenciales_alumnos.xlsx');
+  return res.send(Buffer.from(archivo));
+});
+
+router.get('/:id', requiereRol('maestro'), async (req, res, next) => {
   try {
     const alumno = await unaFila(
       "SELECT id, cedula, nombre, correo, telefono, activo, es_prueba FROM usuario WHERE id = $1 AND rol = 'alumno'",

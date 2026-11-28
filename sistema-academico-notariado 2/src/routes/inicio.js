@@ -23,6 +23,8 @@ router.get('/', async (req, res, next) => {
       return res.render('inicio_alumno', { titulo: 'Mis cursos', misCursos });
     }
 
+    if (usuario.rol === 'docente') return res.redirect('/cursos');
+
     // Los usuarios de prueba no entran en ningún conteo ni reporte.
     const resumen = await unaFila(`
       SELECT

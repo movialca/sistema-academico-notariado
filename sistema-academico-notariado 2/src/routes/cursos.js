@@ -2,12 +2,13 @@
 
 const express = require('express');
 const { filas, unaFila, consultar } = require('../db');
-const { requiereRol, normalizarCedula } = require('../auth');
+const { requiereRol, requiereCurso, normalizarCedula } = require('../auth');
 
 const router = express.Router();
 
 router.get('/', requiereRol('maestro', 'docente'), async (req, res, next) => {
   try {
+    const esDocente = req.session.usuario.rol === 'docente';
     const lista = await filas(`
       SELECT c.id, m.nombre AS materia, s.nombre AS seccion, c.periodo, c.cerrado,
              (SELECT count(*) FROM matricula mt JOIN usuario au ON au.id = mt.alumno_id
@@ -17,13 +18,16 @@ router.get('/', requiereRol('maestro', 'docente'), async (req, res, next) => {
         FROM curso c
         JOIN materia m ON m.id = c.materia_id
         JOIN seccion s ON s.id = c.seccion_id
+       WHERE ($1::integer IS NULL OR EXISTS (
+         SELECT 1 FROM curso_docente cd WHERE cd.curso_id = c.id AND cd.usuario_id = $1
+       ))
        ORDER BY c.periodo DESC, m.nombre, s.nombre
-    `);
+    `, [esDocente ? req.session.usuario.id : null]);
 
     const materias = await filas('SELECT id, nombre FROM materia WHERE activo ORDER BY nombre');
     const secciones = await filas('SELECT id, nombre FROM seccion WHERE activo ORDER BY nombre');
 
-    return res.render('cursos', { titulo: 'Cursos', lista, materias, secciones });
+    return res.render('cursos', { titulo: esDocente ? 'Mis cursos' : 'Cursos', lista, materias, secciones });
   } catch (error) {
     return next(error);
   }
@@ -63,7 +67,7 @@ router.post('/', requiereRol('maestro'), async (req, res, next) => {
   }
 });
 
-router.get('/:id', requiereRol('maestro', 'docente'), async (req, res, next) => {
+router.get('/:id', requiereRol('maestro', 'docente'), requiereCurso('id'), async (req, res, next) => {
   try {
     const curso = await unaFila(
       `SELECT c.id, c.periodo, c.cerrado, m.nombre AS materia, s.nombre AS seccion
@@ -100,7 +104,7 @@ router.get('/:id', requiereRol('maestro', 'docente'), async (req, res, next) => 
     );
 
     // Cédulas que aparecen en más de un curso: el caso de los alumnos repetidos entre secciones
-    const enVariosCursos = await filas(
+    const enVariosCursos = req.session.usuario.rol === 'maestro' ? await filas(
       `SELECT u.cedula, u.nombre, count(*) AS cursos
          FROM matricula mt
          JOIN usuario u ON u.id = mt.alumno_id
@@ -110,7 +114,7 @@ router.get('/:id', requiereRol('maestro', 'docente'), async (req, res, next) => 
        HAVING count(*) > 1
         ORDER BY u.nombre`,
       [curso.id]
-    );
+    ) : [];
 
     return res.render('curso_detalle', {
       titulo: `${curso.materia} · ${curso.seccion}`,
@@ -165,7 +169,7 @@ router.post('/:id/docente', requiereRol('maestro'), async (req, res, next) => {
   try {
     if (req.body.usuario_id) {
       await consultar(
-        'INSERT INTO curso_docente (curso_id, usuario_id) VALUES ($1, $2) ON CONFLICT DO NOTHING',
+        "INSERT INTO curso_docente (curso_id, usuario_id) SELECT $1, id FROM usuario WHERE id = $2 AND activo AND rol IN ('docente', 'maestro') ON CONFLICT DO NOTHING",
         [req.params.id, req.body.usuario_id]
       );
       req.session.aviso = 'Docente agregado al curso.';
