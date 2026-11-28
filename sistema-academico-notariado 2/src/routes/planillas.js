@@ -5,7 +5,7 @@ const multer = require('multer');
 const ExcelJS = require('exceljs');
 const { filas, unaFila } = require('../db');
 const { requiereRol, requiereCurso } = require('../auth');
-const { calificacion, enLetras } = require('../escala');
+const { deCurso, sumar } = require('../calificaciones');
 
 const router = express.Router();
 const subir = multer({ storage: multer.memoryStorage(),
@@ -78,32 +78,8 @@ router.post('/:cursoId', ...personal, recibir, async (req, res) => {
     return error(res, 400, 'Adjuntá el modelo institucional con la planilla y el acta de la sección ' + req.curso.seccion + '.');
   }
 
-  const [alumnos, intentos, asistencia] = await Promise.all([
-    filas(`SELECT mt.id, u.cedula, u.nombre FROM matricula mt JOIN usuario u ON u.id=mt.alumno_id
-       WHERE mt.curso_id=$1 AND mt.estado='activa' AND NOT u.es_prueba ORDER BY u.nombre`, [req.curso.id]),
-    filas(`SELECT i.matricula_id,i.evaluacion_id,i.puntaje FROM intento i JOIN matricula mt ON mt.id=i.matricula_id
-       WHERE mt.curso_id=$1 AND i.evaluacion_id=ANY($2::int[]) AND i.enviado_en IS NOT NULL`, [req.curso.id,evaluaciones]),
-    filas(`SELECT a.matricula_id,
-      CASE WHEN a.estado_manual IN ('Presente','Justificada') THEN 2.5
-           WHEN j.estado='Aceptado' THEN 2.5
-           WHEN a.estado_manual='Ausente' THEN 0
-           WHEN a.marca_uno IS NOT NULL AND a.marca_dos IS NOT NULL THEN 2.5
-           WHEN j.estado='Pendiente' THEN NULL
-           WHEN a.marca_uno IS NULL AND a.marca_dos IS NOT NULL AND EXISTS (SELECT 1 FROM agenda_clase ag WHERE ag.curso_id=c.curso_id AND ag.fecha=c.fecha AND ag.medio_segundo_bloque) THEN 1.25
-           WHEN a.marca_uno IS NULL AND a.marca_dos IS NULL THEN 0 END AS puntos
-      FROM clase_asistencia c JOIN asistencia_matricula a ON a.clase_id=c.id
-      LEFT JOIN justificativo_ausencia j ON j.matricula_id=a.matricula_id AND j.fecha=c.fecha
-      WHERE c.curso_id=$1 AND c.cerrada AND c.fecha=ANY($2::date[])`, [req.curso.id,agenda.map(d=>d.fecha)])
-  ]);
-  const porCedula = new Map(alumnos.map(a => [a.cedula,a]));
-  const notas = new Map(intentos.map(i => [i.matricula_id+':'+i.evaluacion_id, i.puntaje == null ? null : Number(i.puntaje)]));
-  const presentes = new Map();
-  for (const a of asistencia) {
-    if (a.puntos == null) continue;
-    const puntos = presentes.get(a.matricula_id) || [];
-    puntos.push(Number(a.puntos));
-    presentes.set(a.matricula_id,puntos);
-  }
+  const alumnos = await deCurso(req.curso.id, evaluaciones, agenda.map(d => d.fecha));
+  const porCedula = new Map(alumnos.map(a => [a.cedula, a]));
   const observaciones = new Set();
   for (const hoja of libro.worksheets) {
     const actaCorta = /ACTA DE EXAMEN/i.test(hoja.name);
@@ -138,19 +114,10 @@ router.post('/:cursoId', ...personal, recibir, async (req, res) => {
         continue;
       }
       const fila = lista[0];
-      const a = porCedula.get(cedula);
-      const [taller, examen, final] = evaluaciones.map(id=>notas.get(a.id+':'+id) ?? null);
-      const marcas = presentes.get(a.id) || [];
-      const puntos = marcas.length ? sumar(marcas) : null;
-      const mitad = examen == null ? null : Math.round(examen*50)/100;
-      const otraMitad = examen == null ? null : Math.round((examen-mitad)*100)/100;
-      const tp = [taller,mitad,otraMitad,puntos];
-      const rubros = [...tp,final];
-      const total = rubros.some(p=>p!==null) ? sumar(rubros) : null;
-      const nota = marcas.length===4 && rubros.every(p=>p!==null) ? calificacion(total) : null;
+      const { tp, rubros, total, nota, letra } = porCedula.get(cedula);
       const valores = actaCorta
-        ? [tp.some(p=>p!==null) ? sumar(tp) : null,nota,nota ? enLetras(nota) : null]
-        : [...rubros,total,nota,nota ? enLetras(nota) : null];
+        ? [tp.some(p=>p!==null) ? sumar(tp) : null,nota,letra]
+        : [...rubros,total,nota,letra];
       valores.forEach((v,i)=>{fila.getCell(i+5).value=v;});
     }
     for (const a of alumnos) if (!padron.has(a.cedula)) observaciones.add(a.cedula + ' · Matrícula activa sin fila en el modelo');
@@ -166,9 +133,6 @@ router.post('/:cursoId', ...personal, recibir, async (req, res) => {
   return res.send(Buffer.from(await libro.xlsx.writeBuffer()));
 });
 
-function sumar(puntos) {
-  return Math.round(puntos.reduce((total,p)=>total+(p ?? 0),0)*100)/100;
-}
 function claveSeccion(nombre) {
   const s=String(nombre).trim().toUpperCase();
   return s.match(/RP[- ]?([ABC])$/)?.[1] || s.match(/^[ABC]$/)?.[0] || '';

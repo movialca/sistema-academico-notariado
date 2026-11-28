@@ -14,6 +14,7 @@
   <nav>
     <% if (sesion.rol === 'coordinador') { %>
       <a href="/coordinacion">Coordinación</a>
+      <a href="/coordinacion/cursos">Cursos y calificaciones</a>
     <% } else if (sesion.rol !== 'alumno') { %>
       <a href="/cursos"><%= sesion.rol === "docente" ? "Mis cursos" : "Cursos" %></a>
       <% if (sesion.rol === "maestro") { %>

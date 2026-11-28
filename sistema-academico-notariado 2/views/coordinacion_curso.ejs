@@ -1,0 +1,34 @@
+<%- include('partes/encabezado') %>
+<h1><%= curso.materia %></h1>
+<p><%= curso.seccion %> · <%= curso.periodo %> · <a href="/coordinacion/cursos">Volver a cursos</a></p>
+<details class="tarjeta"<%= listo ? '' : ' open' %>>
+  <summary>Evaluaciones y fechas para la consulta</summary>
+  <form method="get" action="/coordinacion/cursos/<%= curso.id %>">
+    <p><label for="fecha">Inicio del módulo</label><select id="fecha" name="fecha" required>
+      <option value="">Elegir</option>
+      <% agenda.forEach(a=>{ %><option value="<%= a.fecha %>" <%= a.fecha===fechas[0] ? 'selected' : '' %>><%= a.fecha %></option><% }); %>
+    </select></p>
+    <% rubros.forEach(r=>{ %>
+      <p><label for="<%= r.campo %>"><%= r.titulo %> · <%= r.puntos %> puntos</label>
+      <select id="<%= r.campo %>" name="<%= r.campo %>" required>
+        <option value=""><%= r.opciones.length ? 'Elegir' : 'Pendiente de publicación' %></option>
+        <% r.opciones.forEach(e=>{ %><option value="<%= e.id %>" <%= r.seleccion?.id===e.id ? 'selected' : '' %>><%= e.titulo %></option><% }); %>
+      </select></p>
+    <% }); %>
+    <button>Consultar calificaciones</button>
+  </form>
+</details>
+<h2>Alumnos matriculados (<%= alumnos.length %>)</h2>
+<% if (!listo) { %><p>La consulta de calificaciones requiere las tres evaluaciones publicadas y cuatro fechas del módulo.</p><% } %>
+<div style="overflow-x:auto">
+<table>
+  <thead><tr><th>Alumno</th><th>Cédula</th><th>Total sobre 100</th><th>Calificación final</th></tr></thead>
+  <tbody>
+    <% alumnos.forEach(a=>{ %>
+      <tr><td><%= a.nombre %></td><td><%= a.cedula %></td><td><%= a.total ?? '—' %></td>
+      <td><%= a.nota == null ? 'Pendiente' : a.nota + ' · ' + a.letra %></td></tr>
+    <% }); %>
+  </tbody>
+</table>
+</div>
+<%- include('partes/pie') %>

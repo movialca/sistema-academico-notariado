@@ -1,0 +1,9 @@
+<%- include('partes/encabezado') %>
+<h1>Cursos y calificaciones</h1>
+<p><a href="/coordinacion">Volver a Coordinación</a></p>
+<% if (!cursos.length) { %><p>Todavía no hay cursos.</p><% } %>
+<% cursos.forEach(c=>{ %>
+  <article class="tarjeta"><h2><a href="/coordinacion/cursos/<%= c.id %>"><%= c.materia %> · <%= c.seccion %></a></h2>
+  <p><%= c.periodo %> · <%= c.cerrado ? 'Cerrado' : 'Activo' %></p></article>
+<% }); %>
+<%- include('partes/pie') %>
