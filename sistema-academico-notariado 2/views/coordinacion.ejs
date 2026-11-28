@@ -19,14 +19,14 @@
 <% if (esMaestro) { %>
 <section class="tarjeta">
   <h2>Cuentas de Coordinación</h2>
-  <% if (!cuentas.length) { %>
     <form method="post" action="/coordinacion/cuentas">
-      <p><label for="nombre">Nombre</label><input id="nombre" name="nombre" value="María Bareiro" maxlength="160" required></p>
-      <p><label for="usuario">Usuario</label><input id="usuario" name="usuario" value="coord.maria.bareiro" maxlength="47" required></p>
+      <p><label for="nombre">Nombre</label><input id="nombre" name="nombre" maxlength="160" required></p>
+      <p><label for="usuario">Usuario</label><input id="usuario" name="usuario" placeholder="coord.nombre.apellido" maxlength="47" required></p>
       <p><label for="clave-nueva">Contraseña de Coordinación</label><input id="clave-nueva" type="password" name="clave" minlength="12" autocomplete="new-password" required></p>
       <button>Crear cuenta independiente</button>
     </form>
-  <% } else { %>
+  <% if (cuentas.length) { %>
+    <h3>Cuentas registradas</h3>
     <% cuentas.forEach(c=>{ %>
       <form class="linea" method="post" action="/coordinacion/cuentas/<%= c.id %>/estado">
         <p><strong><%= c.nombre %></strong> · <%= c.cedula %> · <%= c.activo ? 'Activa' : 'Inactiva' %></p>
