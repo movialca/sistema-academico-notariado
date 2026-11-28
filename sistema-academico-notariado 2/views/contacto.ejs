@@ -1,0 +1,14 @@
+<%- include('partes/encabezado') %>
+<h1>Mis datos de contacto</h1>
+<p>Los docentes de tus cursos, Coordinación y la administración podrán usar estos datos para comunicarse contigo.</p>
+<% if (error) { %><p class="alerta" role="alert"><%= error %></p><% } %>
+<form method="post" action="/contacto" class="tarjeta">
+  <input type="hidden" name="token" value="<%= token %>">
+  <p><label for="correo">Correo electrónico</label>
+    <input id="correo" name="correo" type="email" autocomplete="email" maxlength="254" value="<%= datos.correo || '' %>" required></p>
+  <p><label for="telefono">Número de WhatsApp</label>
+    <input id="telefono" name="telefono" type="tel" autocomplete="tel" maxlength="40" value="<%= datos.telefono || '' %>" placeholder="+595 981 123456" required></p>
+  <button>Guardar datos</button>
+</form>
+<p><a href="/">Volver a mi inicio</a></p>
+<%- include('partes/pie') %>

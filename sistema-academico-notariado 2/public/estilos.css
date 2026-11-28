@@ -596,3 +596,7 @@ button.enviar { min-height: 56px; padding: 14px 32px; font-size: 1.05em; }
 @media (max-width: 690px) {
   .inicio-campus__columnas, .inicio-campus__cursos { grid-template-columns: 1fr; }
 }
+
+.contacto-alumno { display: grid; justify-items: start; align-content: start; gap: .3rem; overflow-wrap: anywhere; }
+.contacto-alumno__whatsapp { display: inline-flex; gap: .35rem; align-items: center; color: #07583f; font-weight: 700; }
+.contacto-alumno__whatsapp svg { flex: none; }

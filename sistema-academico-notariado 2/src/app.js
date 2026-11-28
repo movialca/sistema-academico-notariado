@@ -11,6 +11,9 @@ const { pool } = require('./db');
 const { requiereIngreso } = require('./auth');
 
 const app = express();
+const { enlaceWhatsApp, correoValido } = require('./contacto');
+app.locals.enlaceWhatsApp = enlaceWhatsApp;
+app.locals.correoValido = correoValido;
 
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, '..', 'views'));
@@ -50,6 +53,7 @@ app.use((req, res, next) => {
 });
 app.use('/', requiereIngreso, require('./routes/inicio'));
 app.use('/docentes', requiereIngreso, require('./routes/docentes'));
+app.use('/contacto', requiereIngreso, require('./routes/contacto'));
 app.use('/alumnos', requiereIngreso, require('./routes/alumnos'));
 app.use('/materias', requiereIngreso, require('./routes/materias'));
 app.use('/secciones', requiereIngreso, require('./routes/secciones'));

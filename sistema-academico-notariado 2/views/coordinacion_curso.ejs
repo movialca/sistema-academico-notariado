@@ -22,11 +22,11 @@
 <% if (!listo) { %><p>La consulta de calificaciones requiere las tres evaluaciones publicadas y cuatro fechas del módulo.</p><% } %>
 <div style="overflow-x:auto">
 <table>
-  <thead><tr><th>Alumno</th><th>Cédula</th><th>Total sobre 100</th><th>Calificación final</th></tr></thead>
+  <thead><tr><th>Alumno</th><th>Cédula</th><th>Total sobre 100</th><th>Calificación final</th><th>Contacto</th></tr></thead>
   <tbody>
     <% alumnos.forEach(a=>{ %>
       <tr><td><%= a.nombre %></td><td><%= a.cedula %></td><td><%= a.total ?? '—' %></td>
-      <td><%= a.nota == null ? 'Pendiente' : a.nota + ' · ' + a.letra %></td></tr>
+      <td><%= a.nota == null ? 'Pendiente' : a.nota + ' · ' + a.letra %></td><td><%- include('partes/contacto_alumno', { persona: a }) %></td></tr>
     <% }); %>
   </tbody>
 </table>

@@ -67,7 +67,7 @@ function volver(req, res, pagina, mensaje, query = '') {
 }
 
 const consultaPlanilla = `
-  SELECT c.fecha::text AS fecha, u.nombre, u.cedula, a.matricula_id, a.marca_uno, a.marca_dos,
+  SELECT c.fecha::text AS fecha, u.nombre, u.cedula, u.correo, u.telefono, a.matricula_id, a.marca_uno, a.marca_dos,
          a.motivo, a.revisado_en, responsable.nombre AS revisado_por,
          CASE
            WHEN c.cerrada AND j.estado = 'Aceptado' AND COALESCE(a.estado_manual, '') <> 'Presente'
@@ -267,7 +267,7 @@ router.post('/:cursoId/mis-justificativos', alumno, alumnoMatriculado, recibirDo
 router.get('/:cursoId/justificativos', docente, cursoAsignado, async (req, res) => {
   const lista = await filas(
     `SELECT j.id, j.fecha::text, j.motivo, j.archivo_nombre, j.estado, j.respuesta, j.respondido_en,
-            u.nombre, u.cedula, responsable.nombre AS respondido_por
+            u.nombre, u.cedula, u.correo, u.telefono, responsable.nombre AS respondido_por
        FROM justificativo_ausencia j JOIN matricula mt ON mt.id = j.matricula_id
        JOIN usuario u ON u.id = mt.alumno_id
        LEFT JOIN usuario responsable ON responsable.id = j.respondido_por

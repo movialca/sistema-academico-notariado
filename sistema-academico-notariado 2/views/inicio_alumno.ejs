@@ -5,6 +5,9 @@
     <p>EDUPCA · Notariado</p>
     <h1>Hola, <%= usuario.nombre %></h1>
   </header>
+  <% if (!enlaceWhatsApp(contacto?.telefono) || !correoValido(contacto?.correo)) { %>
+    <p class="aviso">Completá tu correo y WhatsApp para que podamos comunicarnos contigo. <a href="/contacto">Cargar mis datos de contacto</a></p>
+  <% } %>
 
   <section aria-labelledby="inicio-destacados" class="inicio-campus__panel">
     <h2 id="inicio-destacados">Mensajes destacados</h2>

@@ -7,6 +7,7 @@
 <% lista.forEach(j => { %>
   <section class="tarjeta">
     <h2><%= j.nombre %></h2>
+    <%- include('partes/contacto_alumno', { persona: j }) %>
     <p><%= j.fecha %> · <strong><%= j.estado === 'Aceptado' ? 'Registrado' : j.estado %></strong></p>
     <p><%= j.motivo %></p>
     <p><a href="<%= ruta %>/justificativos/<%= j.id %>/archivo">Descargar documento</a></p>

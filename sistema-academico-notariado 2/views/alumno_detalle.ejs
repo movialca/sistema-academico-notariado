@@ -1,5 +1,6 @@
 <%- include('partes/encabezado') %>
 <h1><%= alumno.nombre %></h1>
+<%- include('partes/contacto_alumno', { persona: alumno }) %>
 <p class="sub">Cédula <%= alumno.cedula %><% if (alumno.es_prueba) { %> · <span class="marca-prueba">usuario de prueba, fuera de planillas y reportes</span><% } %></p>
 
 <% if (usuario.rol === 'maestro') { %>

@@ -191,7 +191,7 @@ router.get('/:id/resultados', requiereRol('maestro', 'docente'), async (req, res
     if (!(await autorizarCurso(req, res, ev.curso_id))) return;
 
     const resultados = await filas(
-      `SELECT u.nombre, u.cedula, u.es_prueba, i.enviado_en, i.puntaje, i.aciertos
+      `SELECT u.nombre, u.cedula, u.es_prueba, u.correo, u.telefono, i.enviado_en, i.puntaje, i.aciertos
          FROM matricula mt
          JOIN usuario u ON u.id = mt.alumno_id
          LEFT JOIN intento i ON i.matricula_id = mt.id AND i.evaluacion_id = $1

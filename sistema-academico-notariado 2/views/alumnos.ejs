@@ -9,13 +9,13 @@
   </form>
 </div>
 <table>
-  <thead><tr><th>Alumno</th><th>Cédula</th><th>Correo</th><th class="num">Cursos</th></tr></thead>
+  <thead><tr><th>Alumno</th><th>Cédula</th><th>Contacto</th><th class="num">Cursos</th></tr></thead>
   <tbody>
   <% alumnos.forEach(function (a) { %>
     <tr>
       <td><a href="/alumnos/<%= a.id %>"><%= a.nombre %></a><% if (a.es_prueba) { %> <span class="marca-prueba">prueba</span><% } %></td>
       <td><%= a.cedula %></td>
-      <td><%= a.correo || '—' %></td>
+      <td><%- include('partes/contacto_alumno', { persona: a }) %></td>
       <td class="num"><%= a.cursos %></td>
     </tr>
   <% }); %>

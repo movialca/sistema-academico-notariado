@@ -1,0 +1,13 @@
+<% const enlace = enlaceWhatsApp(persona.telefono); %>
+<div class="contacto-alumno">
+  <% if (enlace) { %>
+    <a class="contacto-alumno__whatsapp" href="<%= enlace %>" target="_blank" rel="noopener noreferrer" aria-label="Abrir WhatsApp con <%= persona.nombre %>">
+      <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+        <path d="M20.7 11.8a8.7 8.7 0 0 1-13 7.6L3 20.6l1.2-4.5a8.7 8.7 0 1 1 16.5-4.3Z"/>
+        <path d="M9 8.2c-.6 0-1 .5-1 1.1 0 2.7 3.8 6 6.2 6 .7 0 1.2-.5 1.2-1.1l-1.9-1-1 .8c-1.2-.4-2.3-1.4-2.8-2.7l.7-.8L9.5 8.2Z" fill="currentColor" stroke-linejoin="round"/>
+      </svg>
+      WhatsApp
+    </a>
+  <% } else { %><span>WhatsApp pendiente</span><% } %>
+  <% if (correoValido(persona.correo)) { %><a href="mailto:<%= encodeURIComponent(persona.correo).replace('%40', '@') %>"><%= persona.correo %></a><% } %>
+</div>

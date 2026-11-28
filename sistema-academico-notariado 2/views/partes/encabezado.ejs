@@ -12,6 +12,7 @@
 <header class="barra">
   <a class="marca" href="/">Sistema académico</a>
   <nav>
+    <% if (sesion.rol === 'alumno') { %><a href="/contacto">Mis datos de contacto</a><% } %>
     <% if (sesion.rol === 'coordinador') { %>
       <a href="/coordinacion">Coordinación</a>
       <a href="/coordinacion/cursos">Cursos y calificaciones</a>

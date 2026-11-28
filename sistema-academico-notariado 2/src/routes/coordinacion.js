@@ -97,8 +97,8 @@ router.get('/cursos/:id', async (req, res) => {
   const fechas = inicio===-1 ? [] : agenda.slice(inicio,inicio+4).map(d=>d.fecha);
   const listo = fechas.length===4 && rubros.every(r=>r.seleccion);
   const alumnos = listo
-    ? await deCurso(curso.id,rubros.map(r=>r.seleccion.id),fechas)
-    : await filas(`SELECT u.nombre,u.cedula FROM matricula mt JOIN usuario u ON u.id=mt.alumno_id
+    ? await deCurso(curso.id,rubros.map(r=>r.seleccion.id),fechas,{ incluirContacto: true })
+    : await filas(`SELECT u.nombre,u.cedula,u.telefono,u.correo FROM matricula mt JOIN usuario u ON u.id=mt.alumno_id
       WHERE mt.curso_id=$1 AND mt.estado='activa' AND NOT u.es_prueba ORDER BY u.nombre`,[id]);
   res.set('Cache-Control','no-store');
   return res.render('coordinacion_curso',{titulo:curso.materia,curso,alumnos,rubros,agenda,fechas,listo});

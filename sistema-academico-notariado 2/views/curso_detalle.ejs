@@ -43,13 +43,14 @@
 </div>
 <% } %>
 <table>
-  <thead><tr><th>Alumno</th><th>Cédula</th><th>Estado</th><th></th></tr></thead>
+  <thead><tr><th>Alumno</th><th>Cédula</th><th>Estado</th><th>Contacto</th><th></th></tr></thead>
   <tbody>
   <% matriculados.forEach(function (m) { %>
     <tr>
       <td><% if (usuario.rol === 'maestro') { %><a href="/alumnos/<%= m.alumno_id %>"><%= m.nombre %></a><% } else { %><%= m.nombre %><% } %><% if (m.es_prueba) { %> <span class="marca-prueba">prueba</span><% } %></td>
       <td><%= m.cedula %></td>
       <td><%= m.estado %></td>
+      <td><% if (m.estado === 'activa') { %><%- include('partes/contacto_alumno', { persona: m }) %><% } %></td>
       <td>
       <% if (usuario.rol === 'maestro' && m.estado === 'activa') { %>
         <form method="post" action="/cursos/<%= curso.id %>/baja/<%= m.matricula_id %>">
@@ -59,7 +60,7 @@
       </td>
     </tr>
   <% }); %>
-  <% if (matriculados.length === 0) { %><tr><td colspan="4" class="vacio">Nadie matriculado todavía.</td></tr><% } %>
+  <% if (matriculados.length === 0) { %><tr><td colspan="5" class="vacio">Nadie matriculado todavía.</td></tr><% } %>
   </tbody>
 </table>
 <%- include('partes/pie') %>

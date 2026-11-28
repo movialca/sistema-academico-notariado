@@ -3,9 +3,9 @@
 const { filas } = require('./db');
 const { calificacion, enLetras } = require('./escala');
 
-async function deCurso(cursoId, evaluaciones, fechas) {
+async function deCurso(cursoId, evaluaciones, fechas, { incluirContacto = false } = {}) {
   const [alumnos, intentos, asistencia] = await Promise.all([
-    filas(`SELECT mt.id, u.cedula, u.nombre FROM matricula mt JOIN usuario u ON u.id=mt.alumno_id
+    filas(`SELECT mt.id, u.cedula, u.nombre${incluirContacto ? ', u.telefono, u.correo' : ''} FROM matricula mt JOIN usuario u ON u.id=mt.alumno_id
        WHERE mt.curso_id=$1 AND mt.estado='activa' AND NOT u.es_prueba ORDER BY u.nombre`, [cursoId]),
     filas(`SELECT i.matricula_id,i.evaluacion_id,i.puntaje FROM intento i JOIN matricula mt ON mt.id=i.matricula_id
        WHERE mt.curso_id=$1 AND i.evaluacion_id=ANY($2::int[]) AND i.enviado_en IS NOT NULL`, [cursoId,evaluaciones]),

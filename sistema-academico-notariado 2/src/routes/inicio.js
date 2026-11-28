@@ -10,6 +10,7 @@ router.get('/', async (req, res, next) => {
     const usuario = req.session.usuario;
 
     if (usuario.rol === 'alumno') {
+      const contacto = await unaFila('SELECT correo, telefono FROM usuario WHERE id = $1', [usuario.id]);
       const misCursos = await filas(
         `SELECT c.id, m.nombre AS materia, s.nombre AS seccion, c.periodo, mat.estado
            FROM matricula mat
@@ -60,7 +61,7 @@ router.get('/', async (req, res, next) => {
                 ORDER BY a.publicado_en DESC,a.id DESC LIMIT 8`, [usuario.id])
       ]);
       proximas.sort((a, b) => a.dia.localeCompare(b.dia));
-      return res.render('inicio_alumno', { titulo: 'Mis cursos', misCursos, proximas, avisos, justificativos, entregas, institucionales });
+      return res.render('inicio_alumno', { titulo: 'Mis cursos', misCursos, proximas, avisos, justificativos, entregas, institucionales, contacto });
     }
 
     if (usuario.rol === 'docente') return res.redirect('/cursos');

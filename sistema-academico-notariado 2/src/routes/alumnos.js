@@ -19,7 +19,7 @@ router.get('/', requiereRol('maestro'), async (req, res, next) => {
     }
 
     const alumnos = await filas(
-      `SELECT u.id, u.cedula, u.nombre, u.correo, u.activo, u.es_prueba,
+      `SELECT u.id, u.cedula, u.nombre, u.correo, u.telefono, u.activo, u.es_prueba,
               (SELECT count(*) FROM matricula m WHERE m.alumno_id = u.id AND m.estado = 'activa') AS cursos
          FROM usuario u
          ${filtro}

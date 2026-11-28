@@ -80,7 +80,7 @@ router.get('/:id', requiereRol('maestro', 'docente'), requiereCurso('id'), async
     if (!curso) return res.status(404).render('error', { titulo: 'No encontrado', mensaje: 'Ese curso no existe.' });
 
     const matriculados = await filas(
-      `SELECT mt.id AS matricula_id, mt.estado, u.id AS alumno_id, u.cedula, u.nombre, u.es_prueba
+      `SELECT mt.id AS matricula_id, mt.estado, u.id AS alumno_id, u.cedula, u.nombre, u.es_prueba, u.telefono, u.correo
          FROM matricula mt
          JOIN usuario u ON u.id = mt.alumno_id
         WHERE mt.curso_id = $1

@@ -44,6 +44,7 @@
   <% planilla.forEach(a => { %>
     <section class="tarjeta">
       <h3><%= a.nombre %></h3>
+      <%- include('partes/contacto_alumno', { persona: a }) %>
       <p><%= a.estado %> · Primer control <%= a.marca_uno ? '✓' : '—' %> · Segundo control <%= a.marca_dos ? '✓' : '—' %></p>
       <% if (a.justificativo) { %><p>Justificativo <strong><%= a.justificativo %></strong></p><% } %>
       <% if (a.motivo) { %><p><%= a.motivo %> · <%= a.revisado_por %> · <%= a.revisado_en.toLocaleString('es-PY', { timeZone: 'America/Asuncion' }) %></p><% } %>

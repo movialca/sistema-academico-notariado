@@ -4,7 +4,7 @@
   — <a href="/evaluaciones/curso/<%= ev.curso_id %>">volver a la lista</a></p>
 
 <table>
-  <thead><tr><th>Alumno</th><th>Cédula</th><th>Entregado</th><th class="num">Aciertos</th><th class="num">Puntaje</th></tr></thead>
+  <thead><tr><th>Alumno</th><th>Cédula</th><th>Entregado</th><th class="num">Aciertos</th><th class="num">Puntaje</th><th>Contacto</th></tr></thead>
   <tbody>
   <% resultados.forEach(function (r) { %>
     <tr>
@@ -13,6 +13,7 @@
       <td><%= r.enviado_en ? new Date(r.enviado_en).toLocaleString('es-PY') : '—' %></td>
       <td class="num"><%= r.aciertos === null ? '—' : r.aciertos %></td>
       <td class="num"><%= r.puntaje === null ? '—' : r.puntaje %></td>
+      <td><%- include('partes/contacto_alumno', { persona: r }) %></td>
     </tr>
   <% }); %>
   </tbody>
