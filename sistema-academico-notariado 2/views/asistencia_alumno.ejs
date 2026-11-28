@@ -1,0 +1,22 @@
+<%- include('partes/encabezado') %>
+<h1><%= titulo %></h1>
+<p class="sub"><%= curso.materia %> · <%= curso.seccion %> · <%= curso.periodo %></p>
+<% const ruta = '/asistencia/' + curso.id; %>
+<p><a href="/mi-curso/<%= curso.id %>">Volver al curso</a> · <a href="<%= ruta %>/mis-justificativos">Mis justificativos</a></p>
+<section class="tarjeta">
+  <% if (clase) { %>
+    <p>Primer control · <%= clase.marca_uno ? 'Presencia registrada' : 'Sin marcación' %></p>
+    <p>Segundo control · <%= clase.marca_dos ? 'Presencia registrada' : 'Sin marcación' %></p>
+  <% } %>
+  <% if (clase && !clase.cerrada && clase.control && !(clase.control === 1 ? clase.marca_uno : clase.marca_dos)) { %>
+    <form method="post" action="<%= ruta %>/alumno" class="linea">
+      <div><label for="codigo">Código del <%= clase.control === 1 ? 'primer' : 'segundo' %> control</label>
+      <input id="codigo" name="codigo" inputmode="numeric" autocomplete="off" maxlength="6" pattern="[0-9]{6}" required></div>
+      <button>Registrar presencia</button>
+    </form>
+  <% } else { %>
+    <p>Cuando el docente anuncie un control en Meet, actualizá esta página.</p>
+    <a href="<%= ruta %>/alumno">Actualizar</a>
+  <% } %>
+</section>
+<%- include('partes/pie') %>

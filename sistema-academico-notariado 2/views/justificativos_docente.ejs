@@ -1,0 +1,25 @@
+<%- include('partes/encabezado') %>
+<h1><%= titulo %></h1>
+<p class="sub"><%= curso.materia %> · <%= curso.seccion %> · <%= curso.periodo %></p>
+<% const ruta = '/asistencia/' + curso.id; %>
+<p><a href="/cursos/<%= curso.id %>">Volver al curso</a> · <a href="<%= ruta %>">Asistencia</a></p>
+<% if (!lista.length) { %><p class="vacio">Todavía no hay justificativos para este curso.</p><% } %>
+<% lista.forEach(j => { %>
+  <section class="tarjeta">
+    <h2><%= j.nombre %></h2>
+    <p><%= j.fecha %> · <strong><%= j.estado %></strong></p>
+    <p><%= j.motivo %></p>
+    <p><a href="<%= ruta %>/justificativos/<%= j.id %>/archivo">Descargar documento</a></p>
+    <% if (j.estado === 'Pendiente') { %>
+      <form method="post" action="<%= ruta %>/justificativos/<%= j.id %>/responder">
+        <p><label>Decisión <select name="estado" required><option value="">Elegir</option><option>Aceptado</option><option>Rechazado</option></select></label></p>
+        <p><label>Respuesta para el alumno <textarea name="respuesta" maxlength="2000" rows="3" required></textarea></label></p>
+        <button>Enviar respuesta</button>
+      </form>
+    <% } else { %>
+      <p><%= j.respuesta %></p>
+      <p><%= j.respondido_por %> · <%= j.respondido_en.toLocaleString('es-PY', { timeZone: 'America/Asuncion' }) %></p>
+    <% } %>
+  </section>
+<% }); %>
+<%- include('partes/pie') %>

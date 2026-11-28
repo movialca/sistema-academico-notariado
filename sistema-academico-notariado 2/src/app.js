@@ -48,6 +48,7 @@ app.use('/docentes', requiereIngreso, require('./routes/docentes'));
 app.use('/alumnos', requiereIngreso, require('./routes/alumnos'));
 app.use('/materias', requiereIngreso, require('./routes/materias'));
 app.use('/secciones', requiereIngreso, require('./routes/secciones'));
+app.use('/asistencia', requiereIngreso, require('./routes/asistencia'));
 app.use('/cursos', requiereIngreso, require('./routes/cursos'));
 app.use('/importar', requiereIngreso, require('./routes/importar'));
 app.use('/materiales', requiereIngreso, require('./routes/materiales'));

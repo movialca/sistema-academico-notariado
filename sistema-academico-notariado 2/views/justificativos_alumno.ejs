@@ -1,0 +1,26 @@
+<%- include('partes/encabezado') %>
+<h1><%= titulo %></h1>
+<p class="sub"><%= curso.materia %> · <%= curso.seccion %> · <%= curso.periodo %></p>
+<% const ruta = '/asistencia/' + curso.id; %>
+<p><a href="/mi-curso/<%= curso.id %>">Volver al curso</a></p>
+<section class="tarjeta">
+  <h2>Enviar justificativo</h2>
+  <form method="post" action="<%= ruta %>/mis-justificativos" enctype="multipart/form-data">
+    <p><label for="fecha">Fecha de la ausencia</label><input id="fecha" name="fecha" type="date" max="<%= hoy %>" required></p>
+    <p><label for="motivo">Motivo</label><textarea id="motivo" name="motivo" maxlength="1000" rows="3" required></textarea></p>
+    <p><label for="archivo">Documento de respaldo (PDF, JPG o PNG de hasta 8 MB)</label>
+    <input id="archivo" name="archivo" type="file" accept=".pdf,.jpg,.jpeg,.png" required></p>
+    <button>Enviar al docente</button>
+  </form>
+</section>
+<h2>Solicitudes enviadas</h2>
+<% if (!lista.length) { %><p class="vacio">Todavía no enviaste justificativos.</p><% } %>
+<% lista.forEach(j => { %>
+  <section class="tarjeta">
+    <h3><%= j.fecha %> · <%= j.estado %></h3>
+    <p><%= j.motivo %></p>
+    <p><a href="<%= ruta %>/justificativos/<%= j.id %>/archivo">Descargar documento</a></p>
+    <% if (j.respuesta) { %><p><strong>Respuesta del docente</strong></p><p><%= j.respuesta %></p><% } %>
+  </section>
+<% }); %>
+<%- include('partes/pie') %>

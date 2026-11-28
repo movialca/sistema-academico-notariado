@@ -22,6 +22,8 @@
 </div>
 
 <nav class="pestanas">
+  <a href="/asistencia/<%= curso.id %>/alumno">Asistencia</a>
+  <a href="/asistencia/<%= curso.id %>/mis-justificativos">Justificativos</a>
   <a href="/mi-curso/<%= curso.id %>?p=materiales" class="<%= pestana === 'materiales' ? 'activa' : '' %>">Materiales</a>
   <a href="/mi-curso/<%= curso.id %>?p=tareas" class="<%= pestana === 'tareas' ? 'activa' : '' %>">Tareas</a>
   <a href="/mi-curso/<%= curso.id %>?p=final" class="<%= pestana === 'final' ? 'activa' : '' %>">Examen final</a>

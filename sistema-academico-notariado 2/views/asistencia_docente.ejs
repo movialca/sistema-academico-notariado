@@ -1,0 +1,65 @@
+<%- include('partes/encabezado') %>
+<h1><%= titulo %></h1>
+<p class="sub"><%= curso.materia %> · <%= curso.seccion %> · <%= curso.periodo %></p>
+<% const ruta = '/asistencia/' + curso.id; %>
+<p><a href="/cursos/<%= curso.id %>">Volver al curso</a> · <a href="<%= ruta %>/justificativos">Justificativos</a></p>
+<section class="tarjeta">
+  <div class="accesos">
+    <% if (!clases.some(c => c.fecha === hoy)) { %>
+      <form method="post" action="<%= ruta %>/abrir"><button>Abrir primer control de hoy</button></form>
+    <% } %>
+    <form method="get" action="<%= ruta %>/exportar" class="linea">
+      <div><label for="mes">Mes del reporte</label><input id="mes" name="mes" type="month" value="<%= hoy.slice(0, 7) %>" required></div>
+      <button>Descargar Excel</button>
+    </form>
+  </div>
+</section>
+<% if (clase) { %>
+  <form method="get" action="<%= ruta %>" class="linea">
+    <div><label for="clase">Fecha de la clase</label>
+      <select id="clase" name="clase">
+        <% clases.forEach(c => { %><option value="<%= c.id %>" <%= c.id === clase.id ? 'selected' : '' %>><%= c.fecha %><%= c.cerrada ? ' · Cerrada' : '' %></option><% }); %>
+      </select>
+    </div>
+    <button>Ver registro</button>
+  </form>
+  <% if (!clase.cerrada) { %>
+    <section class="tarjeta">
+      <% if (clase.activo_uno || clase.activo_dos) { %>
+        <h2><%= clase.activo_dos ? 'Segundo control' : 'Primer control' %></h2>
+        <p><strong><%= clase.activo_dos ? clase.codigo_dos : clase.codigo_uno %></strong> · Compartí este código por Meet. Cada control dura cinco minutos.</p>
+        <p><a href="<%= ruta %>?clase=<%= clase.id %>">Actualizar marcaciones</a></p>
+      <% } else { %>
+        <p>La ventana de marcación terminó.</p>
+      <% } %>
+      <div class="accesos">
+        <% if (!clase.codigo_dos && clase.fecha === hoy && !clase.activo_uno) { %>
+          <form method="post" action="<%= ruta %>/clases/<%= clase.id %>/segundo"><button>Abrir segundo control</button></form>
+        <% } %>
+        <form method="post" action="<%= ruta %>/clases/<%= clase.id %>/cerrar"><button class="suave">Cerrar asistencia</button></form>
+      </div>
+    </section>
+  <% } %>
+  <% if (!planilla.length) { %><p class="vacio">No hay alumnos en esta planilla.</p><% } %>
+  <% planilla.forEach(a => { %>
+    <section class="tarjeta">
+      <h3><%= a.nombre %></h3>
+      <p><%= a.estado %> · Primer control <%= a.marca_uno ? '✓' : '—' %> · Segundo control <%= a.marca_dos ? '✓' : '—' %></p>
+      <% if (a.justificativo) { %><p>Justificativo <strong><%= a.justificativo %></strong></p><% } %>
+      <% if (a.motivo) { %><p><%= a.motivo %> · <%= a.revisado_por %> · <%= a.revisado_en.toLocaleString('es-PY', { timeZone: 'America/Asuncion' }) %></p><% } %>
+      <% if (clase.cerrada) { %>
+        <details>
+          <summary>Corregir asistencia</summary>
+          <form method="post" action="<%= ruta %>/clases/<%= clase.id %>/corregir/<%= a.matricula_id %>" class="linea">
+            <label>Estado <select name="estado" required><option value="">Elegir</option><option>Presente</option><option>Ausente</option><option>Justificada</option></select></label>
+            <label>Motivo <input name="motivo" maxlength="1000" required></label>
+            <button>Guardar</button>
+          </form>
+        </details>
+      <% } %>
+    </section>
+  <% }); %>
+<% } else { %>
+  <p class="vacio">Todavía no hay clases registradas.</p>
+<% } %>
+<%- include('partes/pie') %>
