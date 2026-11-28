@@ -1,0 +1,56 @@
+<%- include('partes/encabezado') %>
+<h1><%= curso.materia %> · <%= curso.seccion %></h1>
+<p class="sub">Período <%= curso.periodo %> · <%= matriculados.filter(function (m) { return m.estado === 'activa' && !m.es_prueba; }).length %> matriculados activos</p>
+
+<% if (enVariosCursos.length > 0) { %>
+  <div class="alerta">
+    <b>Alumnos de este curso que también figuran en otro (<%= enVariosCursos.length %>)</b>
+    <ul>
+      <% enVariosCursos.forEach(function (a) { %><li><%= a.nombre %> — cédula <%= a.cedula %>, en <%= a.cursos %> cursos</li><% }); %>
+    </ul>
+  </div>
+<% } %>
+
+<h2>Docentes a cargo</h2>
+<p><%= docentes.map(function (d) { return d.nombre; }).join(', ') || '—' %></p>
+<% if (usuario.rol === 'maestro' && posiblesDocentes.length > 0) { %>
+<form method="post" action="/cursos/<%= curso.id %>/docente" class="linea">
+  <div><label for="usuario_id">Agregar docente</label>
+    <select id="usuario_id" name="usuario_id">
+      <% posiblesDocentes.forEach(function (d) { %><option value="<%= d.id %>"><%= d.nombre %></option><% }); %>
+    </select></div>
+  <button type="submit" class="suave">Agregar</button>
+</form>
+<% } %>
+
+<h2>Matriculados</h2>
+<% if (usuario.rol === 'maestro') { %>
+<div class="tarjeta">
+  <form method="post" action="/cursos/<%= curso.id %>/matricular" class="linea">
+    <div><label for="cedula">Matricular por cédula</label><input id="cedula" name="cedula" type="text" inputmode="numeric" required></div>
+    <button type="submit">Matricular</button>
+  </form>
+  <p class="vacio">Para cargar un grupo entero usá <a href="/importar">Importar planilla</a>.</p>
+</div>
+<% } %>
+<table>
+  <thead><tr><th>Alumno</th><th>Cédula</th><th>Estado</th><th></th></tr></thead>
+  <tbody>
+  <% matriculados.forEach(function (m) { %>
+    <tr>
+      <td><a href="/alumnos/<%= m.alumno_id %>"><%= m.nombre %></a><% if (m.es_prueba) { %> <span class="marca-prueba">prueba</span><% } %></td>
+      <td><%= m.cedula %></td>
+      <td><%= m.estado %></td>
+      <td>
+      <% if (usuario.rol === 'maestro' && m.estado === 'activa') { %>
+        <form method="post" action="/cursos/<%= curso.id %>/baja/<%= m.matricula_id %>">
+          <button type="submit" class="suave">Dar de baja</button>
+        </form>
+      <% } %>
+      </td>
+    </tr>
+  <% }); %>
+  <% if (matriculados.length === 0) { %><tr><td colspan="4" class="vacio">Nadie matriculado todavía.</td></tr><% } %>
+  </tbody>
+</table>
+<%- include('partes/pie') %>

@@ -1,0 +1,25 @@
+{
+  "name": "sistema-academico-notariado",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Sistema de gestión académica: padrón, cursos, asistencia, exámenes y exportación de planilla y acta",
+  "main": "src/app.js",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node scripts/migrate.js && node src/app.js",
+    "dev": "node src/app.js",
+    "migrate": "node scripts/migrate.js",
+    "seed": "node scripts/seed.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.2",
+    "connect-pg-simple": "^10.0.0",
+    "dotenv": "^17.2.3",
+    "ejs": "^3.1.10",
+    "exceljs": "^4.4.0",
+    "express": "^5.1.0",
+    "express-session": "^1.18.1",
+    "multer": "^2.0.2",
+    "pg": "^8.16.3"
+  }
+}

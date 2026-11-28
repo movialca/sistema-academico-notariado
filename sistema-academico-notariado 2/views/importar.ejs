@@ -1,0 +1,65 @@
+<%- include('partes/encabezado') %>
+<h1>Importar planilla</h1>
+<p class="sub">Lee tus planillas de calificación: nombre en la columna C y cédula en la D. Crea los alumnos que falten y los matricula en el curso elegido.</p>
+
+<div class="tarjeta">
+  <form method="post" action="/importar" enctype="multipart/form-data" class="linea">
+    <div><label for="curso_id">Curso</label>
+      <select id="curso_id" name="curso_id" required style="min-width:320px">
+        <option value="">Elegir…</option>
+        <% cursos.forEach(function (c) { %>
+          <option value="<%= c.id %>"><%= c.materia %> · <%= c.seccion %> · <%= c.periodo %></option>
+        <% }); %>
+      </select></div>
+    <div><label for="planilla">Archivo .xlsx</label><input id="planilla" name="planilla" type="file" accept=".xlsx" required></div>
+    <button type="submit">Importar</button>
+  </form>
+</div>
+
+<% if (resultado) { %>
+  <% if (resultado.error) { %>
+    <p class="alerta"><%= resultado.error %></p>
+  <% } else { %>
+    <h2>Resultado</h2>
+    <div class="cifras">
+      <div class="cifra"><b><%= resultado.leidos %></b><span>filas leídas</span></div>
+      <div class="cifra"><b><%= resultado.creados.length %></b><span>alumnos nuevos</span></div>
+      <div class="cifra"><b><%= resultado.yaExistian.length %></b><span>ya estaban</span></div>
+      <div class="cifra"><b><%= resultado.matriculados %></b><span>matriculados</span></div>
+    </div>
+
+    <% if (resultado.repetidasEnArchivo.length > 0) { %>
+      <div class="alerta">
+        <b>Cédulas repetidas dentro del archivo (<%= resultado.repetidasEnArchivo.length %>)</b>
+        <ul>
+        <% resultado.repetidasEnArchivo.forEach(function (r) { %>
+          <li><%= r.cedula %> — <%= r.nombres.join(' / ') %></li>
+        <% }); %>
+        </ul>
+      </div>
+    <% } %>
+
+    <% if (resultado.mismoNombreOtraCedula.length > 0) { %>
+      <div class="alerta">
+        <b>Mismo nombre con distinta cédula (<%= resultado.mismoNombreOtraCedula.length %>)</b>
+        <ul>
+        <% resultado.mismoNombreOtraCedula.forEach(function (m) { %>
+          <li><%= m.nombre %> — <%= m.cedulas.join(' / ') %></li>
+        <% }); %>
+        </ul>
+      </div>
+    <% } %>
+
+    <% if (resultado.nombreDistinto.length > 0) { %>
+      <div class="alerta">
+        <b>Misma cédula con otro nombre (<%= resultado.nombreDistinto.length %>)</b>
+        <ul>
+        <% resultado.nombreDistinto.forEach(function (n) { %>
+          <li><%= n.cedula %>: en el sistema "<%= n.enSistema %>", en la planilla "<%= n.enPlanilla %>"</li>
+        <% }); %>
+        </ul>
+      </div>
+    <% } %>
+  <% } %>
+<% } %>
+<%- include('partes/pie') %>

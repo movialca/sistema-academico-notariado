@@ -1,0 +1,34 @@
+<%- include('partes/encabezado') %>
+<h1><%= alumno.nombre %></h1>
+<p class="sub">Cédula <%= alumno.cedula %><% if (alumno.es_prueba) { %> · <span class="marca-prueba">usuario de prueba, fuera de planillas y reportes</span><% } %></p>
+
+<% if (usuario.rol === 'maestro') { %>
+<div class="tarjeta" style="max-width:520px">
+  <form method="post" action="/alumnos/<%= alumno.id %>/editar">
+    <label for="cedula">Cédula</label>
+    <input id="cedula" name="cedula" type="text" value="<%= alumno.cedula %>" required style="width:100%">
+    <label for="nombre">Apellidos y nombres</label>
+    <input id="nombre" name="nombre" type="text" value="<%= alumno.nombre %>" required style="width:100%">
+    <label for="correo">Correo</label>
+    <input id="correo" name="correo" type="email" value="<%= alumno.correo || '' %>" style="width:100%">
+    <label for="telefono">Teléfono</label>
+    <input id="telefono" name="telefono" type="text" value="<%= alumno.telefono || '' %>" style="width:100%">
+    <button type="submit" style="margin-top:12px">Guardar cambios</button>
+  </form>
+</div>
+<form method="post" action="/alumnos/<%= alumno.id %>/clave">
+  <button type="submit" class="suave">Devolver la contraseña a la cédula</button>
+</form>
+<% } %>
+
+<h2>Cursos</h2>
+<table>
+  <thead><tr><th>Materia</th><th>Sección</th><th>Período</th><th>Estado</th></tr></thead>
+  <tbody>
+  <% cursos.forEach(function (c) { %>
+    <tr><td><a href="/cursos/<%= c.id %>"><%= c.materia %></a></td><td><%= c.seccion %></td><td><%= c.periodo %></td><td><%= c.estado %></td></tr>
+  <% }); %>
+  <% if (cursos.length === 0) { %><tr><td colspan="4" class="vacio">Sin cursos.</td></tr><% } %>
+  </tbody>
+</table>
+<%- include('partes/pie') %>

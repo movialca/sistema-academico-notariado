@@ -1,0 +1,21 @@
+<%- include('partes/encabezado') %>
+<h1>Secciones</h1>
+<p class="sub">Tus tres grupos: RP-A, RP-B y RP-C.</p>
+<% if (usuario.rol === 'maestro') { %>
+<div class="tarjeta">
+  <form method="post" action="/secciones" class="linea">
+    <div><label for="nombre">Nueva sección</label><input id="nombre" name="nombre" type="text" placeholder="RP-A" required></div>
+    <button type="submit">Agregar</button>
+  </form>
+</div>
+<% } %>
+<table>
+  <thead><tr><th>Sección</th><th class="num">Cursos</th></tr></thead>
+  <tbody>
+  <% lista.forEach(function (s) { %>
+    <tr><td><%= s.nombre %></td><td class="num"><%= s.cursos %></td></tr>
+  <% }); %>
+  <% if (lista.length === 0) { %><tr><td colspan="2" class="vacio">Sin secciones todavía.</td></tr><% } %>
+  </tbody>
+</table>
+<%- include('partes/pie') %>

@@ -1,0 +1,22 @@
+<%- include('partes/encabezado') %>
+<h1>Materias</h1>
+<p class="sub">El nombre que aparece en el campo "Módulo" de la planilla y en el texto del acta.</p>
+<% if (usuario.rol === 'maestro') { %>
+<div class="tarjeta">
+  <form method="post" action="/materias" class="linea">
+    <div><label for="nombre">Nueva materia</label>
+      <input id="nombre" name="nombre" type="text" placeholder="Actos y Contratos Notariales 1" required style="min-width:320px"></div>
+    <button type="submit">Agregar</button>
+  </form>
+</div>
+<% } %>
+<table>
+  <thead><tr><th>Materia</th><th>Programa</th><th class="num">Cursos</th></tr></thead>
+  <tbody>
+  <% lista.forEach(function (m) { %>
+    <tr><td><%= m.nombre %></td><td><%= m.programa %></td><td class="num"><%= m.cursos %></td></tr>
+  <% }); %>
+  <% if (lista.length === 0) { %><tr><td colspan="3" class="vacio">Sin materias todavía.</td></tr><% } %>
+  </tbody>
+</table>
+<%- include('partes/pie') %>

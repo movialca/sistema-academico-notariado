@@ -1,0 +1,40 @@
+<%- include('partes/encabezado') %>
+<h1>Inicio</h1>
+<p class="sub"><%= usuario.nombre %>, rol <%= usuario.rol %>.</p>
+
+<div class="cifras">
+  <div class="cifra"><b><%= resumen.alumnos %></b><span>alumnos</span></div>
+  <div class="cifra"><b><%= resumen.cursos %></b><span>cursos</span></div>
+  <div class="cifra"><b><%= resumen.materias %></b><span>materias</span></div>
+  <div class="cifra"><b><%= resumen.secciones %></b><span>secciones</span></div>
+</div>
+
+<% if (duplicados.length > 0) { %>
+  <div class="alerta">
+    <b>Cédulas repetidas en el padrón (<%= duplicados.length %>)</b>
+    <ul>
+      <% duplicados.forEach(function (d) { %><li><%= d.cedula %> — <%= d.nombres %></li><% }); %>
+    </ul>
+  </div>
+<% } %>
+
+<h2>Cursos</h2>
+<% if (cursos.length === 0) { %>
+  <p class="vacio">Todavía no hay cursos. <a href="/cursos">Crear el primero</a>.</p>
+<% } else { %>
+<table>
+  <thead><tr><th>Materia</th><th>Sección</th><th>Período</th><th class="num">Matriculados</th><th></th></tr></thead>
+  <tbody>
+  <% cursos.forEach(function (c) { %>
+    <tr>
+      <td><%= c.materia %></td>
+      <td><%= c.seccion %></td>
+      <td><%= c.periodo %></td>
+      <td class="num"><%= c.matriculados %></td>
+      <td><a href="/cursos/<%= c.id %>">Abrir</a></td>
+    </tr>
+  <% }); %>
+  </tbody>
+</table>
+<% } %>
+<%- include('partes/pie') %>

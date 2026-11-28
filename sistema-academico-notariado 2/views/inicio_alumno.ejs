@@ -1,0 +1,17 @@
+<%- include('partes/encabezado') %>
+<h1>Hola, <%= usuario.nombre %></h1>
+<p class="sub">Cédula <%= usuario.cedula %></p>
+<h2>Mis cursos</h2>
+<% if (misCursos.length === 0) { %>
+  <p class="vacio">Todavía no figurás matriculado en ningún curso.</p>
+<% } else { %>
+<table>
+  <thead><tr><th>Materia</th><th>Sección</th><th>Período</th><th>Estado</th></tr></thead>
+  <tbody>
+  <% misCursos.forEach(function (c) { %>
+    <tr><td><%= c.materia %></td><td><%= c.seccion %></td><td><%= c.periodo %></td><td><%= c.estado %></td></tr>
+  <% }); %>
+  </tbody>
+</table>
+<% } %>
+<%- include('partes/pie') %>

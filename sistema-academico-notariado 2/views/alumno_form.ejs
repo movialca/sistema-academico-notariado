@@ -1,0 +1,22 @@
+<%- include('partes/encabezado') %>
+<h1>Nuevo alumno</h1>
+<% if (error) { %><p class="alerta"><%= error %></p><% } %>
+<div class="tarjeta" style="max-width:520px">
+  <form method="post" action="/alumnos/nuevo">
+    <label for="cedula">Cédula</label>
+    <input id="cedula" name="cedula" type="text" inputmode="numeric" value="<%= alumno && alumno.cedula || '' %>" required style="width:100%">
+    <label for="nombre">Apellidos y nombres</label>
+    <input id="nombre" name="nombre" type="text" value="<%= alumno && alumno.nombre || '' %>" required style="width:100%">
+    <label for="correo">Correo</label>
+    <input id="correo" name="correo" type="email" value="<%= alumno && alumno.correo || '' %>" style="width:100%">
+    <label for="telefono">Teléfono</label>
+    <input id="telefono" name="telefono" type="text" value="<%= alumno && alumno.telefono || '' %>" style="width:100%">
+    <label style="margin-top:12px">
+      <input type="checkbox" name="es_prueba" value="si" style="min-width:0;width:auto">
+      Usuario de prueba: no aparece en planillas, actas ni conteos
+    </label>
+    <p class="pista">La contraseña inicial será su propia cédula.</p>
+    <button type="submit">Guardar</button>
+  </form>
+</div>
+<%- include('partes/pie') %>

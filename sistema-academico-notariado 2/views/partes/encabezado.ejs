@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= typeof titulo !== 'undefined' ? titulo : 'Sistema académico' %></title>
+  <link rel="stylesheet" href="/estilos.css">
+</head>
+<body>
+<% if (usuario) { %>
+<header class="barra">
+  <a class="marca" href="/">Sistema académico</a>
+  <nav>
+    <% if (usuario.rol !== 'alumno') { %>
+      <a href="/cursos">Cursos</a>
+      <a href="/alumnos">Alumnos</a>
+      <a href="/materias">Materias</a>
+      <a href="/secciones">Secciones</a>
+      <% if (usuario.rol === 'maestro') { %><a href="/importar">Importar</a><% } %>
+    <% } %>
+  </nav>
+  <form method="post" action="/salir" class="salir">
+    <span class="quien"><%= usuario.nombre %> · <%= usuario.rol %></span>
+    <button type="submit">Salir</button>
+  </form>
+</header>
+<% } %>
+<main>
+<% if (typeof aviso !== 'undefined' && aviso) { %>
+  <p class="aviso"><%= aviso %></p>
+<% } %>

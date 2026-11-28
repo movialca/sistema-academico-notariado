@@ -1,0 +1,39 @@
+<%- include('partes/encabezado') %>
+<h1>Cursos</h1>
+<p class="sub">Un curso es una materia dictada a una sección en un período.</p>
+<% if (usuario.rol === 'maestro') { %>
+<div class="tarjeta">
+  <form method="post" action="/cursos" class="linea">
+    <div><label for="materia_id">Materia</label>
+      <select id="materia_id" name="materia_id" required>
+        <option value="">Elegir…</option>
+        <% materias.forEach(function (m) { %><option value="<%= m.id %>"><%= m.nombre %></option><% }); %>
+      </select></div>
+    <div><label for="seccion_id">Sección</label>
+      <select id="seccion_id" name="seccion_id" required>
+        <option value="">Elegir…</option>
+        <% secciones.forEach(function (s) { %><option value="<%= s.id %>"><%= s.nombre %></option><% }); %>
+      </select></div>
+    <div><label for="periodo">Período</label><input id="periodo" name="periodo" type="text" placeholder="2026" required></div>
+    <button type="submit">Crear curso</button>
+  </form>
+  <% if (materias.length === 0 || secciones.length === 0) { %>
+    <p class="vacio">Primero cargá al menos una materia y una sección.</p>
+  <% } %>
+</div>
+<% } %>
+<table>
+  <thead><tr><th>Materia</th><th>Sección</th><th>Período</th><th>Docentes</th><th class="num">Matriculados</th><th></th></tr></thead>
+  <tbody>
+  <% lista.forEach(function (c) { %>
+    <tr>
+      <td><%= c.materia %></td><td><%= c.seccion %></td><td><%= c.periodo %></td>
+      <td><%= c.docentes || '—' %></td>
+      <td class="num"><%= c.matriculados %></td>
+      <td><a href="/cursos/<%= c.id %>">Abrir</a></td>
+    </tr>
+  <% }); %>
+  <% if (lista.length === 0) { %><tr><td colspan="6" class="vacio">Sin cursos todavía.</td></tr><% } %>
+  </tbody>
+</table>
+<%- include('partes/pie') %>
