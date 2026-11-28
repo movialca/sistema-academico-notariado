@@ -1,15 +1,12 @@
 'use strict';
 
 const express = require('express');
-const multer = require('multer');
 const ExcelJS = require('exceljs');
 const { filas, unaFila } = require('../db');
 const { requiereRol, requiereCurso } = require('../auth');
 const { deCurso, sumar } = require('../calificaciones');
 
 const router = express.Router();
-const subir = multer({ storage: multer.memoryStorage(),
-  limits: { fileSize: 5 * 1024 * 1024, files: 1, fields: 4, fieldSize: 64 } }).single('plantilla');
 const firma = 'Mg. Miguel Cano y Mg. Mónica Oviedo';
 const autorizarCurso = requiereCurso('cursoId');
 const personal = [
@@ -32,114 +29,66 @@ router.param('cursoId', async (req, res, next, id) => {
   return next();
 });
 
+const formatos = require('../../formatos/planillas.json');
+const campos = ['taller', 'examen', 'final'];
+
 router.get('/:cursoId', ...personal, async (req, res) => {
-  const [evaluaciones, fechas] = await Promise.all([
+  const seccion = claveSeccion(req.curso.seccion);
+  const formato = formatos[seccion];
+  if (!formato) return error(res, 400, 'No hay un formato institucional disponible para esta sección.');
+
+  const [evaluaciones, agenda] = await Promise.all([
     filas('SELECT id, titulo, puntaje FROM evaluacion WHERE curso_id=$1 AND publicada ORDER BY creado_en, id', [req.curso.id]),
     filas('SELECT fecha::text FROM agenda_clase WHERE curso_id=$1 ORDER BY fecha', [req.curso.id])
   ]);
-  return res.render('planillas', { titulo: 'Exportar planilla institucional', curso: req.curso, evaluaciones, fechas, maxima });
-});
-
-function recibir(req, res, next) {
-  subir(req, res, fallo => {
-    if (fallo instanceof multer.MulterError) return error(res, 400, 'Adjuntá un solo archivo Excel de hasta 5 MB.');
-    return next(fallo);
+  const rubros = campos.map((campo, i) => {
+    const opciones = evaluaciones.filter(e => Number(e.puntaje) === maxima[i]);
+    const elegida = opciones.find(e => String(e.id) === req.query[campo]) ?? (opciones.length === 1 ? opciones[0] : null);
+    return { campo, puntos: maxima[i], opciones, elegida };
   });
-}
+  const seleccion = typeof req.query.fecha === 'string' ? agenda.findIndex(a => a.fecha === req.query.fecha) : -1;
+  const inicio = seleccion >= 0 ? seleccion : 0;
+  const fechas = agenda.slice(inicio, inicio + 4).map(a => a.fecha);
+  const requiereSeleccion = rubros.some(r => r.opciones.length > 1 && !r.elegida) || (agenda.length > 4 && seleccion < 0);
+  res.set('Cache-Control', 'no-store');
+  if (req.query.descargar !== 'xlsx' || requiereSeleccion) {
+    return res.render('planillas', { titulo: 'Planilla y acta de calificaciones', curso: req.curso,
+      rubros, agenda, fechas, requiereSeleccion });
+  }
 
-router.post('/:cursoId', ...personal, recibir, async (req, res) => {
-  const evaluaciones = [req.body.taller, req.body.examen, req.body.final];
-  if (evaluaciones.some(id => typeof id !== 'string' || !/^[1-9]\d{0,9}$/.test(id) || Number(id)>2147483647)
-      || new Set(evaluaciones).size !== 3 || !req.file || !req.file.originalname.toLowerCase().endsWith('.xlsx')) {
-    return error(res, 400, 'Elegí las tres evaluaciones y adjuntá el modelo Excel de esta sección.');
-  }
-  const elegidas = await filas('SELECT id,puntaje FROM evaluacion WHERE curso_id=$1 AND publicada AND id=ANY($2::int[])',
-    [req.curso.id,evaluaciones]);
-  if (!evaluaciones.every((id,i)=>elegidas.some(e => String(e.id)===id && Number(e.puntaje)===maxima[i]))) {
-    return error(res, 400, 'Las evaluaciones publicadas de este curso deben valer 10, 20 y 60 puntos.');
-  }
-  const fecha = req.body.fecha;
-  const fechaReal = typeof fecha === 'string' && /^20\d{2}-\d{2}-\d{2}$/.test(fecha) ? new Date(fecha+'T00:00:00Z') : null;
-  if (!fechaReal || !Number.isFinite(+fechaReal) || fechaReal.toISOString().slice(0,10)!==fecha) {
-    return error(res, 400, 'Elegí una fecha inicial válida de la agenda.');
-  }
-  const agenda = await filas(`SELECT fecha::text FROM agenda_clase WHERE curso_id=$1 AND fecha >= $2::date
-     ORDER BY fecha LIMIT 4`, [req.curso.id,fecha]);
-  if (agenda.length !== 4 || agenda[0].fecha !== fecha) {
-    return error(res, 400, 'Publicá primero las cuatro fechas del módulo en Agenda.');
+  const alumnos = await deCurso(req.curso.id, rubros.map(r => r.elegida?.id ?? null), fechas);
+  if (formato.capacidad.some(maximo => alumnos.length > maximo)) {
+    return error(res, 409, 'El curso tiene más alumnos que filas disponibles en el modelo institucional. Contactá a administración para ampliar el formato.');
   }
 
   const libro = new ExcelJS.Workbook();
-  try {
-    await libro.xlsx.load(req.file.buffer);
-  } catch {
-    return error(res, 400, 'El archivo no es un modelo Excel válido.');
-  }
-  const seccion = claveSeccion(req.curso.seccion);
-  if (!seccion || libro.worksheets.length !== 2 || !libro.worksheets[0].name.startsWith('PLANILLA') ||
-      !libro.worksheets[1].name.trim().startsWith('ACTA') ||
-      libro.worksheets.some(h => claveSeccion(h.name) !== seccion || h.rowCount > 500 || h.columnCount > 30)) {
-    return error(res, 400, 'Adjuntá el modelo institucional con la planilla y el acta de la sección ' + req.curso.seccion + '.');
-  }
-
-  const alumnos = await deCurso(req.curso.id, evaluaciones, agenda.map(d => d.fecha));
-  const porCedula = new Map(alumnos.map(a => [a.cedula, a]));
-  const observaciones = new Set();
+  await libro.xlsx.load(Buffer.from(formato.base64, 'base64'));
   for (const hoja of libro.worksheets) {
     const actaCorta = /ACTA DE EXAMEN/i.test(hoja.name);
-    if (!actaCorta) {
+    if (actaCorta) {
+      const texto = hoja.getCell('B9');
+      texto.value = texto.value.replace(/(de la materia\s+)[.…]+/i, (_, prefijo) => prefijo + req.curso.materia);
+      hoja.getCell('B63').value = 'Nombre y Apellido de los Evaluadores: ' + firma;
+    } else {
       hoja.getCell('B11').value = 'Módulo: ' + req.curso.materia;
       hoja.getCell('B12').value = 'Profesores: ' + firma;
-    } else {
-      const texto = hoja.getCell('B9').value;
-      if (typeof texto === 'string') {
-        hoja.getCell('B9').value = texto.replace(/(de la materia\s+)[.…]+/i, (_, prefijo) => prefijo + req.curso.materia);
-      }
-      const evaluador = hoja.getCell('B63');
-      if (typeof evaluador.value === 'string' && evaluador.value.includes('Nombre y Apellido')) {
-        evaluador.value = 'Nombre y Apellido de los Evaluadores: ' + firma;
-      }
     }
-    const padron = new Map();
-    for (let i=actaCorta ? 13 : 14; i<=hoja.rowCount; i++) {
-      const fila = hoja.getRow(i);
-      if (typeof fila.getCell(2).value !== 'number' || !fila.getCell(3).value) continue;
-      const cedula = String(fila.getCell(4).value ?? '').replace(/\D/g,'');
-      const lista = padron.get(cedula) || [];
-      lista.push(fila);
-      padron.set(cedula,lista);
-    }
-    for (const [cedula, lista] of padron) {
-      for (const fila of lista) {
-        for (let col=5; col<=(actaCorta ? 7 : 12); col++) fila.getCell(col).value=null;
-      }
-      if (!cedula || lista.length > 1 || !porCedula.has(cedula)) {
-        observaciones.add((cedula || 'Sin cédula') + ' · ' + (!cedula ? 'Fila sin cédula válida' : lista.length > 1 ? 'Cédula repetida en el modelo' : 'Sin matrícula activa en este curso'));
-        continue;
-      }
-      const fila = lista[0];
-      const { tp, rubros, total, nota, letra } = porCedula.get(cedula);
+    alumnos.forEach((a, i) => {
+      const fila = hoja.getRow(i + (actaCorta ? 13 : 14));
       const valores = actaCorta
-        ? [tp.some(p=>p!==null) ? sumar(tp) : null,nota,letra]
-        : [...rubros,total,nota,letra];
-      valores.forEach((v,i)=>{fila.getCell(i+5).value=v;});
-    }
-    for (const a of alumnos) if (!padron.has(a.cedula)) observaciones.add(a.cedula + ' · Matrícula activa sin fila en el modelo');
+        ? [a.tp.some(p => p !== null) ? sumar(a.tp) : null, a.nota, a.letra]
+        : [...a.rubros, a.total, a.nota, a.letra];
+      [i + 1, a.nombre, String(a.cedula), ...valores].forEach((v, col) => { fila.getCell(col + 2).value = v; });
+    });
   }
-  if (observaciones.size) {
-    const control = libro.addWorksheet('Control de padrón');
-    control.getColumn(1).width=64;
-    control.addRow(['Revisar antes de cerrar la planilla']);
-    for (const item of observaciones) control.addRow([item]);
-  }
-  res.set('Cache-Control','no-store');
-  res.attachment('Calificaciones-RP-' + seccion + '.xlsx');
+  const materia = req.curso.materia.replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').slice(0, 90);
+  res.attachment('Calificaciones-' + materia + '-RP-' + seccion + '.xlsx');
   return res.send(Buffer.from(await libro.xlsx.writeBuffer()));
 });
 
 function claveSeccion(nombre) {
-  const s=String(nombre).trim().toUpperCase();
-  return s.match(/RP[- ]?([ABC])$/)?.[1] || s.match(/^[ABC]$/)?.[0] || '';
+  const s = String(nombre).trim().toUpperCase();
+  return s.match(/^(?:RP[- ]?|SECCI[ÓO]N\s+)?([ABC])$/)?.[1] || '';
 }
 
 module.exports = router;

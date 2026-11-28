@@ -1,21 +1,26 @@
 <%- include('partes/encabezado') %>
-<h1>Exportar planilla institucional</h1>
+<h1>Planilla y acta de calificaciones</h1>
 <p class="sub"><%= curso.materia %> · <%= curso.seccion %></p>
 <p><a href="<%= usuario.rol === 'coordinador' ? '/coordinacion/cursos/' : '/cursos/' %><%= curso.id %>">Volver al curso</a></p>
-<form method="post" class="tarjeta" enctype="multipart/form-data">
-  <p><label for="plantilla">Modelo Excel de esta sección</label><input id="plantilla" name="plantilla" type="file" accept=".xlsx" required></p>
-  <p><label for="fecha">Primera fecha del módulo</label><select id="fecha" name="fecha" required>
-    <option value="">Elegir</option>
-    <% fechas.forEach(f => { %><option value="<%= f.fecha %>"><%= f.fecha %></option><% }); %>
-  </select></p>
-  <% ['taller','examen','final'].forEach((campo,i) => { %>
-    <p><label for="<%= campo %>"><%= ['Taller presencial','Examen para TP 2 y TP 3','Trabajo Final'][i] %> · <%= maxima[i] %> puntos</label>
-    <select id="<%= campo %>" name="<%= campo %>" required>
-      <option value="">Elegir evaluación publicada</option>
-      <% evaluaciones.filter(e=>Number(e.puntaje)===maxima[i]).forEach(e => { %><option value="<%= e.id %>"><%= e.titulo %></option><% }); %>
-    </select></p>
+<form method="get" class="tarjeta">
+  <p>El Excel se genera con los alumnos matriculados y el formato institucional de esta sección. Las notas pendientes quedan en blanco.</p>
+  <% if (requiereSeleccion) { %><p class="aviso">Elegí el módulo o la evaluación cuando haya más de una opción.</p><% } %>
+  <% if (agenda.length > 4) { %>
+    <p><label for="fecha">Inicio del módulo</label>
+      <select id="fecha" name="fecha" required>
+        <option value="">Elegir</option>
+        <% agenda.slice(0, -3).forEach(a => { %><option value="<%= a.fecha %>" <%= a.fecha === fechas[0] && !requiereSeleccion ? 'selected' : '' %>><%= a.fecha %></option><% }); %>
+      </select>
+    </p>
+  <% } %>
+  <% rubros.filter(r => r.opciones.length > 1).forEach(r => { %>
+    <p><label for="<%= r.campo %>">Evaluación de <%= r.puntos %> puntos</label>
+      <select id="<%= r.campo %>" name="<%= r.campo %>" required>
+        <option value="">Elegir</option>
+        <% r.opciones.forEach(e => { %><option value="<%= e.id %>" <%= e.id === r.elegida?.id ? 'selected' : '' %>><%= e.titulo %></option><% }); %>
+      </select>
+    </p>
   <% }); %>
-  <p>Se suman 2,5 puntos por cada clase con presencia confirmada o ausencia justificada. El total es acumulado. La calificación final aparece cuando estén completos los cinco rubros y las cuatro asistencias estén resueltas.</p>
-  <button>Descargar Excel</button>
+  <button name="descargar" value="xlsx">Descargar planilla y acta</button>
 </form>
 <%- include('partes/pie') %>
