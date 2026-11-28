@@ -11,7 +11,11 @@ const router = express.Router();
 const subir = multer({ storage: multer.memoryStorage(),
   limits: { fileSize: 5 * 1024 * 1024, files: 1, fields: 4, fieldSize: 64 } }).single('plantilla');
 const firma = 'Mg. Miguel Cano y Mg. Mónica Oviedo';
-const personal = [requiereRol('maestro', 'docente'), requiereCurso('cursoId')];
+const autorizarCurso = requiereCurso('cursoId');
+const personal = [
+  requiereRol('maestro', 'docente', 'coordinador'),
+  (req, res, next) => req.session.usuario.rol === 'coordinador' ? next() : autorizarCurso(req, res, next)
+];
 const maxima = [10, 20, 60];
 
 function error(res, estado, mensaje) {

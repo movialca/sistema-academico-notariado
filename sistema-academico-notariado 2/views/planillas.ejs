@@ -1,7 +1,7 @@
 <%- include('partes/encabezado') %>
 <h1>Exportar planilla institucional</h1>
 <p class="sub"><%= curso.materia %> · <%= curso.seccion %></p>
-<p><a href="/cursos/<%= curso.id %>">Volver al curso</a></p>
+<p><a href="<%= usuario.rol === 'coordinador' ? '/coordinacion/cursos/' : '/cursos/' %><%= curso.id %>">Volver al curso</a></p>
 <form method="post" class="tarjeta" enctype="multipart/form-data">
   <p><label for="plantilla">Modelo Excel de esta sección</label><input id="plantilla" name="plantilla" type="file" accept=".xlsx" required></p>
   <p><label for="fecha">Primera fecha del módulo</label><select id="fecha" name="fecha" required>

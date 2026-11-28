@@ -1,6 +1,7 @@
 'use strict';
 
 const express = require('express');
+const ExcelJS = require('exceljs');
 const { filas, unaFila, consultar } = require('../db');
 const { requiereRol, hashear } = require('../auth');
 const { deCurso } = require('../calificaciones');
@@ -101,6 +102,26 @@ router.get('/cursos/:id', async (req, res) => {
     : await filas(`SELECT u.nombre,u.cedula,u.telefono,u.correo FROM matricula mt JOIN usuario u ON u.id=mt.alumno_id
       WHERE mt.curso_id=$1 AND mt.estado='activa' AND NOT u.es_prueba ORDER BY u.nombre`,[id]);
   res.set('Cache-Control','no-store');
+  if (req.query.descargar === 'xlsx') {
+    if (!listo) return res.status(400).render('error', {
+      titulo: 'Descargar calificaciones',
+      mensaje: 'Seleccioná las tres evaluaciones publicadas y las cuatro fechas del módulo antes de descargar.'
+    });
+    const libro = new ExcelJS.Workbook();
+    const hoja = libro.addWorksheet('Calificaciones finales');
+    hoja.addRow([curso.materia + ' · ' + curso.seccion + ' · ' + curso.periodo]);
+    hoja.addRow(['Inicio del módulo', fechas[0], 'Última clase', fechas[3]]);
+    hoja.addRow(['Alumno','Cédula','TP 1','TP 2','TP 3','Asistencia','Trabajo Final','Total sobre 100','Calificación final','En letras','Estado']);
+    hoja.getRow(3).font = { bold: true };
+    [36, 17, 12, 12, 12, 15, 17, 18, 20, 15, 16].forEach((ancho, i) => { hoja.getColumn(i + 1).width = ancho; });
+    hoja.views = [{ state: 'frozen', ySplit: 3 }];
+    for (const a of alumnos) {
+      hoja.addRow([a.nombre, String(a.cedula), ...a.rubros, a.total, a.nota, a.letra,
+        a.nota == null ? 'Pendiente' : 'Completa']);
+    }
+    res.attachment('Calificaciones-curso-' + curso.id + '.xlsx');
+    return res.send(Buffer.from(await libro.xlsx.writeBuffer()));
+  }
   return res.render('coordinacion_curso',{titulo:curso.materia,curso,alumnos,rubros,agenda,fechas,listo});
 });
 

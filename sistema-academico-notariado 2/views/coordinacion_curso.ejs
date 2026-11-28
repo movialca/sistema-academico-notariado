@@ -18,6 +18,14 @@
     <button>Consultar calificaciones</button>
   </form>
 </details>
+<p><a href="/planillas/<%= curso.id %>">Exportar con plantilla institucional</a></p>
+<% if (listo) { %>
+  <form method="get" action="/coordinacion/cursos/<%= curso.id %>">
+    <input type="hidden" name="fecha" value="<%= fechas[0] %>">
+    <% rubros.forEach(r => { %><input type="hidden" name="<%= r.campo %>" value="<%= r.seleccion.id %>"><% }); %>
+    <button name="descargar" value="xlsx">Descargar planilla de notas en Excel</button>
+  </form>
+<% } %>
 <h2>Alumnos matriculados (<%= alumnos.length %>)</h2>
 <% if (!listo) { %><p>La consulta de calificaciones requiere las tres evaluaciones publicadas y cuatro fechas del módulo.</p><% } %>
 <div style="overflow-x:auto">

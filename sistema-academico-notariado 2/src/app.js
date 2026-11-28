@@ -47,6 +47,7 @@ app.use((req, res, next) => {
 
 app.use('/', require('./routes/ingreso'));
 app.use('/coordinacion', requiereIngreso, require('./routes/coordinacion'));
+app.use('/planillas', requiereIngreso, require('./routes/planillas'));
 app.use((req, res, next) => {
   if (req.session.usuario?.rol === 'coordinador') return res.redirect('/coordinacion');
   return next();
@@ -57,7 +58,6 @@ app.use('/contacto', requiereIngreso, require('./routes/contacto'));
 app.use('/alumnos', requiereIngreso, require('./routes/alumnos'));
 app.use('/materias', requiereIngreso, require('./routes/materias'));
 app.use('/secciones', requiereIngreso, require('./routes/secciones'));
-app.use('/planillas', requiereIngreso, require('./routes/planillas'));
 app.use('/agenda', requiereIngreso, require('./routes/agenda'));
 app.use('/asistencia', requiereIngreso, require('./routes/asistencia'));
 app.use('/cursos', requiereIngreso, require('./routes/cursos'));
