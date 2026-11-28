@@ -89,6 +89,7 @@ router.post('/:cursoId', ...personal, recibir, async (req, res) => {
            WHEN a.estado_manual='Ausente' THEN 0
            WHEN a.marca_uno IS NOT NULL AND a.marca_dos IS NOT NULL THEN 2.5
            WHEN j.estado='Pendiente' THEN NULL
+           WHEN a.marca_uno IS NULL AND a.marca_dos IS NOT NULL AND EXISTS (SELECT 1 FROM agenda_clase ag WHERE ag.curso_id=c.curso_id AND ag.fecha=c.fecha AND ag.medio_segundo_bloque) THEN 1.25
            WHEN a.marca_uno IS NULL AND a.marca_dos IS NULL THEN 0 END AS puntos
       FROM clase_asistencia c JOIN asistencia_matricula a ON a.clase_id=c.id
       LEFT JOIN justificativo_ausencia j ON j.matricula_id=a.matricula_id AND j.fecha=c.fecha

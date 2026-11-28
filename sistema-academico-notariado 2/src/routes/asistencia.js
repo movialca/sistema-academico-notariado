@@ -76,6 +76,7 @@ const consultaPlanilla = `
            WHEN a.marca_uno IS NOT NULL AND a.marca_dos IS NOT NULL THEN 'Presente'
            WHEN NOT c.cerrada THEN 'En curso'
            WHEN a.marca_uno IS NOT NULL THEN 'Revisar posible salida anticipada'
+           WHEN a.marca_dos IS NOT NULL AND EXISTS (SELECT 1 FROM agenda_clase ag WHERE ag.curso_id=c.curso_id AND ag.fecha=c.fecha AND ag.medio_segundo_bloque) THEN 'Solo segundo bloque · 1,25 puntos'
            WHEN a.marca_dos IS NOT NULL THEN 'Revisar posible llegada tardía'
            ELSE 'Ausente' END AS estado,
          CASE WHEN j.estado = 'Aceptado' THEN 'Registrado' ELSE j.estado END AS justificativo

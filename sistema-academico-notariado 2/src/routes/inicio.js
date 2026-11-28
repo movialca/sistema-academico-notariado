@@ -28,6 +28,7 @@ router.get('/', async (req, res, next) => {
                 JOIN materia m ON m.id = c.materia_id JOIN seccion s ON s.id = c.seccion_id
                 JOIN agenda_clase a ON a.curso_id = c.id
                WHERE mt.alumno_id = $1 AND mt.estado = 'activa'
+                 AND a.visible_desde <= now()
                  AND a.fecha >= (now() AT TIME ZONE 'America/Asuncion')::date
                ORDER BY c.id, a.fecha`, [usuario.id]),
         filas(`SELECT a.curso_id, a.titulo, s.nombre AS seccion, a.confirmar, l.confirmado_en
@@ -35,6 +36,7 @@ router.get('/', async (req, res, next) => {
                 JOIN curso c ON c.id = a.curso_id JOIN seccion s ON s.id = c.seccion_id
                 LEFT JOIN aviso_lectura l ON l.aviso_id = a.id AND l.matricula_id = mt.id
                WHERE mt.alumno_id = $1 AND mt.estado = 'activa'
+               AND a.publicado_en <= now()
                ORDER BY (a.confirmar AND l.confirmado_en IS NULL) DESC, a.publicado_en DESC, a.id DESC
                LIMIT 8`, [usuario.id]),
         filas(`SELECT mt.curso_id, m.nombre AS materia, s.nombre AS seccion, j.fecha::text AS dia, j.estado

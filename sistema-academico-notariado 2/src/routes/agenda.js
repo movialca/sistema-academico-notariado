@@ -122,14 +122,14 @@ router.get('/:cursoId', async (req, res) => {
   const [clases, avisos] = await Promise.all([
     filas(`SELECT *, fecha::text AS dia,
       fecha = ${fechaLocal} OR fecha = ${fechaLocal} + 1 AS recordar
-      FROM agenda_clase WHERE curso_id = $1 ORDER BY fecha`, [req.curso.id]),
+      FROM agenda_clase WHERE curso_id = $1 AND (NOT $2::boolean OR visible_desde <= now()) ORDER BY fecha`, [req.curso.id, alumno]),
     filas(`SELECT a.*, l.confirmado_en,
       (SELECT count(*) FROM matricula mt JOIN usuario u ON u.id = mt.alumno_id
         WHERE mt.curso_id = a.curso_id AND mt.estado = 'activa' AND NOT u.es_prueba) AS total,
       (SELECT count(*) FROM aviso_lectura al JOIN matricula mt ON mt.id = al.matricula_id JOIN usuario u ON u.id = mt.alumno_id
         WHERE al.aviso_id = a.id AND mt.estado = 'activa' AND NOT u.es_prueba) AS confirmados
       FROM aviso_curso a LEFT JOIN aviso_lectura l ON l.aviso_id = a.id AND l.matricula_id = $2
-      WHERE a.curso_id = $1 ORDER BY publicado_en DESC, a.id DESC`,
+      WHERE a.curso_id = $1 AND ($2::integer IS NULL OR publicado_en <= now()) ORDER BY publicado_en DESC, a.id DESC`,
       [req.curso.id, req.matricula?.id ?? null])
   ]);
   return res.render('agenda', { titulo: 'Agenda y avisos', curso: req.curso, clases, avisos, alumno, firma, base });
@@ -183,7 +183,7 @@ router.post('/:cursoId/clases/:id', personal, async (req, res) => {
 router.post('/:cursoId/avisos/:id/confirmar', requiereRol('alumno'), async (req, res) => {
   if (!idValido(req.params.id)) return error(res, 404, 'Ese aviso no existe.');
   await consultar(`INSERT INTO aviso_lectura (aviso_id, matricula_id)
-    SELECT id, $1 FROM aviso_curso WHERE id = $2 AND curso_id = $3 AND confirmar
+    SELECT id, $1 FROM aviso_curso WHERE id = $2 AND curso_id = $3 AND confirmar AND publicado_en <= now()
     ON CONFLICT DO NOTHING`, [req.matricula.id, req.params.id, req.curso.id]);
   return volver(req, res, '/agenda/' + req.curso.id, 'Confirmación registrada.');
 });
