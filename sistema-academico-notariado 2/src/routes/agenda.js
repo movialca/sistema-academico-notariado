@@ -77,14 +77,13 @@ router.post('/publicar', personal, async (req, res) => {
   const fecha = campo(req.body.fecha, 10);
   const titulo = campo(req.body.titulo, 150);
   const lugar = campo(req.body.lugar, 250);
-  const entregaC = campo(req.body.entrega_c, 2000);
   const uno = campo(req.body.meet_uno, 200);
   const dos = campo(req.body.meet_dos, 200);
   const esC = c => /^(?:SECCI[ÓO]N\s+|RP[- ]?)?C$/i.test(c.seccion.trim());
   if (!cursos.length || cursos.length !== destinos.length || !fechaValida(fecha) ||
       new Date(fecha + 'T00:00:00Z').getUTCDay() !== 2 || !titulo || !meet(uno) || !meet(dos) || uno === dos ||
-      (cursos.some(c => !esC(c)) && !lugar) || (cursos.some(esC) && !entregaC)) {
-    return volver(req, res, '/agenda/publicar', 'Elegí los cursos, un martes, dos enlaces distintos y completá la sede presencial y la entrega de la sección C cuando correspondan.');
+      (cursos.some(c => !esC(c)) && !lugar)) {
+    return volver(req, res, '/agenda/publicar', 'Elegí los cursos, un martes, dos enlaces distintos y completá la sede cuando haya clase presencial.');
   }
   const confirmar = req.body.confirmar === 'si';
   try {
@@ -95,8 +94,8 @@ router.post('/publicar', personal, async (req, res) => {
           dia.setUTCDate(dia.getUTCDate() + i * 7);
           const virtual = i > 0 || esC(curso);
           const detalle = i === 0
-            ? 'Inicio del nuevo módulo y entrega de la evaluación final del módulo anterior.' + (esC(curso) ? '\n' + entregaC : '')
-            : i === 3 ? 'Cierre del módulo. La evaluación final se entrega al inicio del módulo siguiente.' : '';
+            ? 'Inicio del nuevo módulo. Todas las secciones entregan en EDUPCA el comprobante impreso del examen final anterior con las portadas institucionales.'
+            : i === 3 ? 'Examen final de selección múltiple en el Sistema Académico. Al terminar, guardá en PDF o imprimí el comprobante con tus respuestas y puntaje. Entregá el comprobante impreso en EDUPCA, con las portadas institucionales, al inicio del módulo siguiente.' : '';
           await cliente.query(
             `INSERT INTO agenda_clase (curso_id, fecha, titulo, modalidad, lugar, detalle, meet_uno, meet_dos)
              VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
@@ -107,7 +106,7 @@ router.post('/publicar', personal, async (req, res) => {
         await cliente.query(
           `INSERT INTO aviso_curso (curso_id, autor_id, titulo, mensaje, confirmar) VALUES ($1,$2,$3,$4,$5)`,
           [curso.id, req.session.usuario.id, 'Agenda publicada · ' + titulo,
-            'Ya podés consultar las cuatro fechas, la modalidad y las instrucciones de entrega en Agenda.', confirmar]
+            'Ya podés consultar las cuatro fechas, la modalidad, la fecha del examen final y las instrucciones para entregar el comprobante en Agenda.', confirmar]
         );
       }
     });
