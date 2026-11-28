@@ -1,6 +1,23 @@
 <%- include('partes/encabezado') %>
 <h1>Hola, <%= usuario.nombre %></h1>
 <p class="sub">Cédula <%= usuario.cedula %></p>
+<% if (proximas.length) { %>
+  <h2>Próximas clases</h2>
+  <% proximas.forEach(c => { %>
+    <section class="tarjeta">
+      <a href="/agenda/<%= c.curso_id %>"><strong><%= c.materia %> · <%= c.seccion %></strong></a>
+      <p><%= c.dia.split('-').reverse().join('/') %> · 18:00 a 20:00 · <%= c.modalidad %><%= c.recordar ? ' · Recordatorio de clase' : '' %></p>
+    </section>
+  <% }); %>
+<% } %>
+<% if (avisos.length) { %>
+  <h2>Avisos oficiales</h2>
+  <ul>
+    <% avisos.forEach(a => { %>
+      <li><a href="/agenda/<%= a.curso_id %>"><%= a.titulo %> · <%= a.seccion %></a><%= a.confirmar && !a.confirmado_en ? ' · Confirmación pendiente' : '' %></li>
+    <% }); %>
+  </ul>
+<% } %>
 <h2>Mis cursos</h2>
 <p class="sub">Entrá a cada materia para ver los materiales, las tareas y tu calificación.</p>
 <% if (misCursos.length === 0) { %>

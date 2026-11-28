@@ -1,0 +1,18 @@
+<%- include('partes/encabezado') %>
+<h1><%= titulo %></h1>
+<form method="post" action="/agenda/publicar" class="tarjeta">
+  <p>Se publicarán cuatro martes de 18:00 a 20:00. El primero será presencial para A y B y virtual para C. Los otros tres serán virtuales para todos los cursos elegidos.</p>
+  <fieldset><legend>Cursos que reciben la agenda</legend>
+    <% cursos.forEach(c => { %><p><label><input type="checkbox" name="cursos" value="<%= c.id %>"> <%= c.materia %> · <%= c.seccion %> · <%= c.periodo %></label></p><% }); %>
+    <% if (!cursos.length) { %><p>No hay cursos activos disponibles.</p><% } %>
+  </fieldset>
+  <p><label for="titulo">Materia o módulo</label><input id="titulo" name="titulo" maxlength="150" required></p>
+  <p><label for="fecha">Primer martes</label><input id="fecha" name="fecha" type="date" value="<%= inicial.fecha %>" required></p>
+  <p><label for="lugar">Sede y aula</label><input id="lugar" name="lugar" value="<%= inicial.lugar %>" maxlength="250"></p>
+  <p><label for="entrega-c">Cómo entrega la evaluación final la sección C</label><textarea id="entrega-c" name="entrega_c" maxlength="2000" rows="3"></textarea></p>
+  <p><label for="meet-uno">Meet de 18:00 a 18:55</label><input id="meet-uno" name="meet_uno" type="url" value="<%= inicial.meetUno %>" required></p>
+  <p><label for="meet-dos">Meet de 19:05 a 20:00</label><input id="meet-dos" name="meet_dos" type="url" value="<%= inicial.meetDos %>" required></p>
+  <p><label><input type="checkbox" name="confirmar" value="si"> Pedir confirmación de lectura del aviso</label></p>
+  <button>Publicar agenda</button>
+</form>
+<%- include('partes/pie') %>

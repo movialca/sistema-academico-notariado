@@ -1,0 +1,9 @@
+<%- include('partes/encabezado') %>
+<h1><%= titulo %></h1>
+<p><a href="/agenda/<%= curso.id %>">Volver a Agenda y avisos</a></p>
+<table><thead><tr><th>Alumno</th><th>Lectura</th></tr></thead><tbody>
+<% lista.forEach(a => { %>
+  <tr><td><%= a.nombre %></td><td><%= a.confirmado_en ? a.confirmado_en.toLocaleString('es-PY', { timeZone: 'America/Asuncion' }) : 'Pendiente' %></td></tr>
+<% }); %>
+</tbody></table>
+<%- include('partes/pie') %>

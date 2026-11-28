@@ -1,0 +1,85 @@
+<%- include('partes/encabezado') %>
+<h1><%= titulo %></h1>
+<p class="sub"><%= curso.materia %> · <%= curso.seccion %></p>
+<p><a href="<%= alumno ? '/mi-curso/' : '/cursos/' %><%= curso.id %>">Volver al curso</a>
+<% if (!alumno) { %> · <a href="/agenda/publicar">Publicar agenda de un módulo</a><% } %></p>
+<% const ruta = '/agenda/' + curso.id; %>
+<h2>Clases</h2>
+<% if (!clases.length) { %><p class="vacio">Todavía no hay clases publicadas.</p><% } %>
+<% clases.forEach(c => { %>
+  <section class="tarjeta">
+    <h3><%= c.titulo %> · <%= c.dia.split('-').reverse().join('/') %></h3>
+    <% if (c.recordar) { %><p><strong>Recordatorio de clase</strong></p><% } %>
+    <p><%= c.modalidad %> · 18:00 a 20:00 (Paraguay)</p>
+    <% if (c.lugar) { %><p><%= c.lugar %></p><% } %>
+    <% if (c.detalle) { %><p style="white-space:pre-wrap"><%= c.detalle %></p><% } %>
+    <% if (c.modalidad === 'Virtual') { %>
+      <p class="accesos">
+        <a class="boton-enlace" href="<%= c.meet_uno %>" target="_blank" rel="noopener noreferrer">Entrar a Meet · 18:00</a>
+        <a class="boton-enlace" href="<%= c.meet_dos %>" target="_blank" rel="noopener noreferrer">Entrar a Meet · 19:05</a>
+      </p>
+    <% } %>
+    <p><a href="/asistencia/<%= curso.id %><%= alumno ? '/alumno' : '' %>">Asistencia</a></p>
+    <% if (!alumno) { %>
+      <details>
+        <summary>Editar clase</summary>
+        <form method="post" action="<%= ruta %>/clases/<%= c.id %>">
+          <p><label>Fecha <input name="fecha" type="date" value="<%= c.dia %>" required></label></p>
+          <p><label>Modalidad <select name="modalidad"><option <%= c.modalidad === 'Presencial' ? 'selected' : '' %>>Presencial</option><option <%= c.modalidad === 'Virtual' ? 'selected' : '' %>>Virtual</option></select></label></p>
+          <p><label>Sede y aula <input name="lugar" value="<%= c.lugar %>" maxlength="250"></label></p>
+          <p><label>Meet primer bloque <input name="meet_uno" type="url" value="<%= c.meet_uno %>"></label></p>
+          <p><label>Meet segundo bloque <input name="meet_dos" type="url" value="<%= c.meet_dos %>"></label></p>
+          <p><label>Indicaciones <textarea name="detalle" maxlength="2000"><%= c.detalle %></textarea></label></p>
+          <p><label><input type="checkbox" name="confirmar" value="si"> Pedir confirmación de lectura</label></p>
+          <button>Guardar y publicar aviso de cambio</button>
+        </form>
+      </details>
+      <details>
+        <summary>Recordatorio para WhatsApp</summary>
+        <textarea readonly rows="5" aria-label="Recordatorio para WhatsApp">EDUPCA · <%= curso.materia %> · <%= curso.seccion %>
+Clase del <%= c.dia.split('-').reverse().join('/') %>, 18:00 a 20:00 (Paraguay). Modalidad: <%= c.modalidad.toLowerCase() %>.
+Consultá los datos de la clase en <%= base + ruta %>
+<%= firma %> · Docentes</textarea>
+        <button type="button" data-copiar>Copiar para WhatsApp</button>
+        <span role="status"></span>
+      </details>
+    <% } %>
+  </section>
+<% }); %>
+<h2>Avisos oficiales</h2>
+<% if (!alumno) { %>
+  <form method="post" action="<%= ruta %>/avisos" class="tarjeta">
+    <p><label for="aviso-titulo">Título</label><input id="aviso-titulo" name="titulo" maxlength="150" required></p>
+    <p><label for="aviso-mensaje">Mensaje para <%= curso.seccion %></label><textarea id="aviso-mensaje" name="mensaje" maxlength="4000" rows="4" required></textarea></p>
+    <p><label><input type="checkbox" name="confirmar" value="si"> Pedir confirmación de lectura</label></p>
+    <button>Publicar aviso</button>
+  </form>
+<% } %>
+<% if (!avisos.length) { %><p class="vacio">Todavía no hay avisos publicados.</p><% } %>
+<% avisos.forEach(a => { %>
+  <article class="tarjeta">
+    <h3><%= a.titulo %></h3>
+    <p><%= a.publicado_en.toLocaleString('es-PY', { timeZone: 'America/Asuncion' }) %></p>
+    <p style="white-space:pre-wrap"><%= a.mensaje %></p>
+    <p><strong><%= firma %></strong> · Docentes</p>
+    <% if (a.confirmar && alumno) { %>
+      <% if (a.confirmado_en) { %><p>Lectura confirmada.</p><% } else { %>
+        <form method="post" action="<%= ruta %>/avisos/<%= a.id %>/confirmar"><button>Confirmo que leí</button></form>
+      <% } %>
+    <% } %>
+    <% if (!alumno) { %>
+      <% if (a.confirmar) { %><p><a href="<%= ruta %>/avisos/<%= a.id %>/lecturas"><%= a.confirmados %> de <%= a.total %> confirmaron · Ver lista</a></p><% } %>
+      <details>
+        <summary>Recordatorio para WhatsApp</summary>
+        <textarea readonly rows="5" aria-label="Aviso para WhatsApp">EDUPCA · <%= curso.materia %> · <%= curso.seccion %>
+Nuevo aviso: <%= a.titulo %>.
+Consultalo en <%= base + ruta %>
+<%= firma %> · Docentes</textarea>
+        <button type="button" data-copiar>Copiar para WhatsApp</button>
+        <span role="status"></span>
+      </details>
+    <% } %>
+  </article>
+<% }); %>
+<script src="/agenda.js" defer></script>
+<%- include('partes/pie') %>
