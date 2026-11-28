@@ -12,10 +12,13 @@
 <header class="barra">
   <a class="marca" href="/">Sistema académico</a>
   <nav>
-    <% if (sesion.rol !== 'alumno') { %>
+    <% if (sesion.rol === 'coordinador') { %>
+      <a href="/coordinacion">Coordinación</a>
+    <% } else if (sesion.rol !== 'alumno') { %>
       <a href="/cursos"><%= sesion.rol === "docente" ? "Mis cursos" : "Cursos" %></a>
       <% if (sesion.rol === "maestro") { %>
       <a href="/docentes">Docentes</a>
+      <a href="/coordinacion">Coordinación</a>
       <a href="/alumnos">Alumnos</a>
       <a href="/materias">Materias</a>
       <a href="/secciones">Secciones</a>
@@ -24,7 +27,7 @@
     <% } %>
   </nav>
   <form method="post" action="/salir" class="salir">
-    <span class="quien"><%= sesion.nombre %> · <%= sesion.rol %></span>
+    <span class="quien"><%= sesion.nombre %> · <%= sesion.rol === 'coordinador' ? 'Coordinación' : sesion.rol %></span>
     <button type="submit">Salir</button>
   </form>
 </header>

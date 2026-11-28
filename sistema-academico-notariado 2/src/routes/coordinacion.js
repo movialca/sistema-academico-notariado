@@ -1,0 +1,72 @@
+'use strict';
+
+const express = require('express');
+const { filas, consultar } = require('../db');
+const { requiereRol, hashear } = require('../auth');
+const router = express.Router();
+const maestro = requiereRol('maestro');
+router.use(requiereRol('maestro','coordinador'));
+
+const categorias = ['Suspensión de clases','Solicitud de documentos','Comunicado institucional'];
+
+function volver(req,res,aviso) {
+  req.session.aviso = aviso;
+  return res.redirect(303,'/coordinacion');
+}
+
+router.get('/', async (req,res) => {
+  const esMaestro = req.session.usuario.rol === 'maestro';
+  const [avisos,secciones,cuentas] = await Promise.all([
+    filas(`SELECT a.*, s.nombre AS seccion FROM aviso_institucional a
+      LEFT JOIN seccion s ON s.id=a.seccion_id ORDER BY a.publicado_en DESC,a.id DESC`),
+    filas('SELECT id,nombre FROM seccion WHERE activo ORDER BY nombre'),
+    esMaestro ? filas("SELECT id,cedula,nombre,activo FROM usuario WHERE rol='coordinador' ORDER BY nombre") : []
+  ]);
+  return res.render('coordinacion',{titulo:'Coordinación',avisos,secciones,cuentas,esMaestro,categorias});
+});
+
+router.post('/avisos',async (req,res) => {
+  const {categoria}=req.body;
+  const titulo=String(req.body.titulo||'').trim();
+  const mensaje=String(req.body.mensaje||'').trim();
+  const seccion=String(req.body.seccion||'');
+  if (!categorias.includes(categoria)||!titulo||titulo.length>150||!mensaje||mensaje.length>4000||
+      (seccion&&(!/^[1-9]\d{0,9}$/.test(seccion)||Number(seccion)>2147483647))) {
+    return volver(req,res,'Revisá el asunto, el destinatario y el texto del aviso.');
+  }
+  const r=await consultar(`INSERT INTO aviso_institucional(autor_id,seccion_id,categoria,titulo,mensaje)
+     SELECT $1,$2::integer,$3,$4,$5 WHERE $2::integer IS NULL OR EXISTS(SELECT 1 FROM seccion WHERE id=$2 AND activo)`,
+     [req.session.usuario.id,seccion||null,categoria,titulo,mensaje]);
+  return volver(req,res,r.rowCount?'Aviso institucional publicado.':'La sección elegida no está disponible.');
+});
+
+router.post('/avisos/:id/archivar',async (req,res) => {
+  if (/^[1-9]\d{0,9}$/.test(req.params.id)&&Number(req.params.id)<=2147483647) {
+    await consultar('UPDATE aviso_institucional SET archivado_en=now() WHERE id=$1 AND archivado_en IS NULL',[req.params.id]);
+  }
+  return volver(req,res,'El aviso ya no se muestra en el inicio.');
+});
+
+router.post('/cuentas',maestro,async (req,res) => {
+  const nombre=String(req.body.nombre||'').trim();
+  const usuario=String(req.body.usuario||'').trim().toLowerCase();
+  const clave=String(req.body.clave||'');
+  if (!nombre||nombre.length>160||!/^coord\.[a-z][a-z0-9.-]{2,40}$/.test(usuario)||clave.length<12||
+      Buffer.byteLength(clave)>72||!clave.trim()) {
+    return volver(req,res,'Usá un usuario que comience con coord. y una contraseña de 12 caracteres como mínimo y hasta 72 bytes.');
+  }
+  const r=await consultar(`INSERT INTO usuario(cedula,nombre,rol,password_hash)
+     VALUES($1,$2,'coordinador',$3) ON CONFLICT(cedula) DO NOTHING`,[usuario,nombre,hashear(clave)]);
+  return volver(req,res,r.rowCount?'Cuenta de Coordinación creada.':'Ese usuario ya existe.');
+});
+
+router.post('/cuentas/:id/estado',maestro,async(req,res)=>{
+  const {id}=req.params;
+  if (!/^[1-9]\d{0,9}$/.test(id)||Number(id)>2147483647||!['si','no'].includes(req.body.activo)) {
+    return volver(req,res,'Revisá la cuenta y su estado.');
+  }
+  const r=await consultar("UPDATE usuario SET activo=$1 WHERE id=$2 AND rol='coordinador'",[req.body.activo==='si',id]);
+  return volver(req,res,r.rowCount?'Estado actualizado.':'La cuenta no existe.');
+});
+
+module.exports=router;

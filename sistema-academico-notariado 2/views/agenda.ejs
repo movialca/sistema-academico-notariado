@@ -51,6 +51,7 @@ Consultá los datos de la clase en <%= base + ruta %>
   <form method="post" action="<%= ruta %>/avisos" class="tarjeta">
     <p><label for="aviso-titulo">Título</label><input id="aviso-titulo" name="titulo" maxlength="150" required></p>
     <p><label for="aviso-mensaje">Mensaje para <%= curso.seccion %></label><textarea id="aviso-mensaje" name="mensaje" maxlength="4000" rows="4" required></textarea></p>
+    <p><label><input type="checkbox" name="destacado" value="si"> Destacar en el inicio de los alumnos</label></p>
     <p><label><input type="checkbox" name="confirmar" value="si"> Pedir confirmación de lectura</label></p>
     <button>Publicar aviso</button>
   </form>

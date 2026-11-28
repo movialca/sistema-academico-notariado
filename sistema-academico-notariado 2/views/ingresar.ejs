@@ -3,12 +3,12 @@
   <h1>Ingresar</h1>
   <% if (error) { %><p class="alerta"><%= error %></p><% } %>
   <form method="post" action="/ingresar">
-    <label for="cedula">Cédula</label>
-    <input id="cedula" name="cedula" type="text" inputmode="numeric" autocomplete="username" autofocus required>
+    <label for="cedula">Cédula o usuario de Coordinación</label>
+    <input id="cedula" name="cedula" type="text" autocomplete="username" autofocus required>
     <label for="clave">Contraseña</label>
     <input id="clave" name="clave" type="password" autocomplete="current-password" required>
     <button type="submit">Entrar</button>
   </form>
-  <p class="pista">Si es tu primera vez, tu contraseña es tu número de cédula.</p>
+  <p class="pista">Si sos estudiante, usá tu cédula sin puntos como usuario y contraseña inicial.</p>
 </div>
 <%- include('partes/pie') %>

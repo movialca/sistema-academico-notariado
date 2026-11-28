@@ -19,7 +19,8 @@ function normalizarCedula(valor) {
 }
 
 async function autenticar(cedula, clave) {
-  const limpia = normalizarCedula(cedula);
+  const entrada = typeof cedula === 'string' ? cedula.trim().toLowerCase() : '';
+  const limpia = /^coord\.[a-z][a-z0-9.-]{2,40}$/.test(entrada) ? entrada : normalizarCedula(entrada);
   if (!limpia) return null;
 
   const usuario = await unaFila(
@@ -37,17 +38,17 @@ async function requiereIngreso(req, res, next) {
   if (!req.session.usuario) {
     return res.redirect('/ingresar');
   }
-  if (req.session.usuario.rol === 'docente' && !res.locals.docenteVerificado) {
+  if (['docente', 'coordinador'].includes(req.session.usuario.rol) && !res.locals.personalVerificado) {
     const actual = await unaFila(
-      "SELECT nombre, cedula FROM usuario WHERE id = $1 AND activo AND rol = 'docente'",
-      [req.session.usuario.id]
+      'SELECT nombre, cedula FROM usuario WHERE id = $1 AND activo AND rol = $2',
+      [req.session.usuario.id, req.session.usuario.rol]
     );
     if (!actual) {
       delete req.session.usuario;
       return res.redirect('/ingresar');
     }
     res.locals.usuario = { ...req.session.usuario, ...actual };
-    res.locals.docenteVerificado = true;
+    res.locals.personalVerificado = true;
   }
   return next();
 }

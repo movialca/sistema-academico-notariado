@@ -1,0 +1,48 @@
+<%- include('partes/encabezado') %>
+<h1>Coordinación</h1>
+<section class="tarjeta">
+  <h2>Publicar aviso institucional</h2>
+  <form method="post" action="/coordinacion/avisos">
+    <p><label for="categoria">Tipo de aviso</label><select id="categoria" name="categoria" required>
+      <% categorias.forEach(c=>{ %><option><%= c %></option><% }); %>
+    </select></p>
+    <p><label for="seccion">Destinatarios</label><select id="seccion" name="seccion">
+      <option value="">Todas las secciones</option>
+      <% secciones.forEach(s=>{ %><option value="<%= s.id %>"><%= s.nombre %></option><% }); %>
+    </select></p>
+    <p><label for="titulo-aviso">Título</label><input id="titulo-aviso" name="titulo" maxlength="150" required></p>
+    <p><label for="mensaje">Mensaje</label><textarea id="mensaje" name="mensaje" rows="4" maxlength="4000" required></textarea></p>
+    <button>Publicar en el inicio de los alumnos</button>
+  </form>
+</section>
+<% if (esMaestro) { %>
+<section class="tarjeta">
+  <h2>Cuentas de Coordinación</h2>
+  <% if (!cuentas.length) { %>
+    <form method="post" action="/coordinacion/cuentas">
+      <p><label for="nombre">Nombre</label><input id="nombre" name="nombre" value="María Bareiro" maxlength="160" required></p>
+      <p><label for="usuario">Usuario</label><input id="usuario" name="usuario" value="coord.maria.bareiro" maxlength="47" required></p>
+      <p><label for="clave-nueva">Contraseña de Coordinación</label><input id="clave-nueva" type="password" name="clave" minlength="12" autocomplete="new-password" required></p>
+      <button>Crear cuenta independiente</button>
+    </form>
+  <% } else { %>
+    <% cuentas.forEach(c=>{ %>
+      <form class="linea" method="post" action="/coordinacion/cuentas/<%= c.id %>/estado">
+        <p><strong><%= c.nombre %></strong> · <%= c.cedula %> · <%= c.activo ? 'Activa' : 'Inactiva' %></p>
+        <button name="activo" value="<%= c.activo ? 'no' : 'si' %>" class="suave"><%= c.activo ? 'Desactivar' : 'Activar' %></button>
+      </form>
+    <% }); %>
+  <% } %>
+</section>
+<% } %>
+<h2>Avisos institucionales</h2>
+<% if (!avisos.length) { %><p class="vacio">Todavía no hay avisos institucionales.</p><% } %>
+<% avisos.forEach(a=>{ %>
+  <article class="tarjeta">
+    <h3><%= a.titulo %></h3>
+    <p><%= a.categoria %> · <%= a.seccion || 'Todas las secciones' %><%= a.archivado_en ? ' · Archivado' : '' %></p>
+    <p style="white-space:pre-wrap"><%= a.mensaje %></p>
+    <% if (!a.archivado_en) { %><form method="post" action="/coordinacion/avisos/<%= a.id %>/archivar"><button class="suave">Archivar aviso</button></form><% } %>
+  </article>
+<% }); %>
+<%- include('partes/pie') %>

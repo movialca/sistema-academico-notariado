@@ -43,6 +43,11 @@ app.use((req, res, next) => {
 });
 
 app.use('/', require('./routes/ingreso'));
+app.use('/coordinacion', requiereIngreso, require('./routes/coordinacion'));
+app.use((req, res, next) => {
+  if (req.session.usuario?.rol === 'coordinador') return res.redirect('/coordinacion');
+  return next();
+});
 app.use('/', requiereIngreso, require('./routes/inicio'));
 app.use('/docentes', requiereIngreso, require('./routes/docentes'));
 app.use('/alumnos', requiereIngreso, require('./routes/alumnos'));

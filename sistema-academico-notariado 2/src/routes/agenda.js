@@ -139,8 +139,8 @@ router.post('/:cursoId/avisos', personal, async (req, res) => {
   const titulo = campo(req.body.titulo, 150);
   const mensaje = campo(req.body.mensaje, 4000);
   if (!titulo || !mensaje) return volver(req, res, '/agenda/' + req.curso.id, 'Completá el título y el mensaje.');
-  await consultar('INSERT INTO aviso_curso (curso_id, autor_id, titulo, mensaje, confirmar) VALUES ($1,$2,$3,$4,$5)',
-    [req.curso.id, req.session.usuario.id, titulo, mensaje, req.body.confirmar === 'si']);
+  await consultar('INSERT INTO aviso_curso (curso_id, autor_id, titulo, mensaje, confirmar, destacado) VALUES ($1,$2,$3,$4,$5,$6)',
+    [req.curso.id, req.session.usuario.id, titulo, mensaje, req.body.confirmar === 'si', req.body.destacado === 'si']);
   return volver(req, res, '/agenda/' + req.curso.id, 'Aviso publicado.');
 });
 

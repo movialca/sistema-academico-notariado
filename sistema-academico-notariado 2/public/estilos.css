@@ -578,3 +578,21 @@ button.enviar { min-height: 56px; padding: 14px 32px; font-size: 1.05em; }
   .comprobante-firma { flex-direction: column; gap: 40px; }
   button.enviar { width: 100%; }
 }
+
+/* Inicio del alumno */
+.inicio-campus { color: #241b20; display: grid; gap: 1rem; }
+.inicio-campus__portada { background: #401525; color: #fff9f4; border-radius: 12px; padding: clamp(1.25rem, 4vw, 2.5rem); }
+.inicio-campus__portada h1 { color: inherit; margin: 0; line-height: 1.15; overflow-wrap: anywhere; }
+.inicio-campus__portada p { margin: 0 0 .55rem; color: #f6d7dc; letter-spacing: .08em; font-weight: 700; }
+.inicio-campus__columnas, .inicio-campus__cursos { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 1rem; }
+.inicio-campus__panel { min-width: 0; border: 1px solid #e3d8da; border-radius: 12px; background: #fff; padding: clamp(1rem, 2.4vw, 1.5rem); overflow-wrap: anywhere; }
+.inicio-campus__panel h2 { margin: 0 0 .8rem; }
+.inicio-campus__mensaje, .inicio-campus__fila { padding: .8rem 1rem; border-radius: 8px; background: #fbf7f6; margin-top: .6rem; }
+.inicio-campus__mensaje--institucional { border-inline-start: 4px solid #86263f; }
+.inicio-campus__mensaje h3, .inicio-campus__fila h3 { margin: .2rem 0 .35rem; font-size: 1.1rem; }
+.inicio-campus__origen { color: #77314a; font-size: .85rem; font-weight: 700; }
+.inicio-campus__fila p, .inicio-campus__origen { margin: .2rem 0; }
+.inicio-campus__texto { white-space: pre-wrap; margin: .5rem 0; }
+@media (max-width: 690px) {
+  .inicio-campus__columnas, .inicio-campus__cursos { grid-template-columns: 1fr; }
+}

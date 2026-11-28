@@ -1,45 +1,88 @@
 <%- include('partes/encabezado') %>
-<h1>Hola, <%= usuario.nombre %></h1>
-<p class="sub">Cédula <%= usuario.cedula %></p>
-<% if (proximas.length) { %>
-  <h2>Próximas clases</h2>
-  <% proximas.forEach(c => { %>
-    <section class="tarjeta">
-      <a href="/agenda/<%= c.curso_id %>"><strong><%= c.materia %> · <%= c.seccion %></strong></a>
-      <p><%= c.dia.split('-').reverse().join('/') %> · 18:00 a 20:00 · <%= c.modalidad %><%= c.recordar ? ' · Recordatorio de clase' : '' %></p>
-    </section>
-  <% }); %>
-<% } %>
-<% if (avisos.length) { %>
-  <h2>Avisos oficiales</h2>
-  <ul>
-    <% avisos.forEach(a => { %>
-      <li><a href="/agenda/<%= a.curso_id %>"><%= a.titulo %> · <%= a.seccion %></a><%= a.confirmar && !a.confirmado_en ? ' · Confirmación pendiente' : '' %></li>
+<% const fechaHora = new Intl.DateTimeFormat('es-PY',{ dateStyle:'medium',timeStyle:'short',timeZone:'America/Asuncion' }); %>
+<div class="inicio-campus">
+  <header class="inicio-campus__portada">
+    <p>EDUPCA · Notariado</p>
+    <h1>Hola, <%= usuario.nombre %></h1>
+  </header>
+
+  <section aria-labelledby="inicio-destacados" class="inicio-campus__panel">
+    <h2 id="inicio-destacados">Mensajes destacados</h2>
+    <% const docentes = avisos.filter(a=>a.destacado); %>
+    <% if (!institucionales.length && !docentes.length) { %><p class="vacio">Todavía no hay mensajes destacados.</p><% } %>
+    <% institucionales.forEach(a=>{ %>
+      <article class="inicio-campus__mensaje inicio-campus__mensaje--institucional">
+        <p class="inicio-campus__origen">Coordinación · <%= a.categoria %><%= a.seccion ? ' · '+a.seccion : '' %></p>
+        <h3><%= a.titulo %></h3>
+        <p class="inicio-campus__texto"><%= a.mensaje %></p>
+      </article>
     <% }); %>
-  </ul>
-<% } %>
-<% if (justificativos.length) { %>
-  <h2>Respuestas a justificativos</h2>
-  <% justificativos.forEach(j => { %>
-    <p class="aviso">
-      <a href="/asistencia/<%= j.curso_id %>/mis-justificativos">
-        <%= j.estado === 'Aceptado' ? 'Justificativo recibido y registrado' : 'Tu justificativo tiene una respuesta' %> · <%= j.materia %> · <%= j.seccion %> · <%= j.dia.split('-').reverse().join('/') %>
-      </a>
-    </p>
-  <% }); %>
-<% } %>
-<h2>Mis cursos</h2>
-<p class="sub">Entrá a cada materia para ver los materiales, las tareas y tu calificación.</p>
-<% if (misCursos.length === 0) { %>
-  <p class="vacio">Todavía no figurás matriculado en ningún curso.</p>
-<% } else { %>
-<table>
-  <thead><tr><th>Materia</th><th>Sección</th><th>Período</th><th>Estado</th></tr></thead>
-  <tbody>
-  <% misCursos.forEach(function (c) { %>
-    <tr><td><a href="/mi-curso/<%= c.id %>"><%= c.materia %></a></td><td><%= c.seccion %></td><td><%= c.periodo %></td><td><%= c.estado %></td></tr>
-  <% }); %>
-  </tbody>
-</table>
-<% } %>
+    <% docentes.forEach(a=>{ %>
+      <article class="inicio-campus__mensaje">
+        <p class="inicio-campus__origen">Mg. Miguel Cano y Mg. Mónica Oviedo · <%= a.seccion %></p>
+        <h3><a href="/agenda/<%= a.curso_id %>"><%= a.titulo %></a></h3>
+        <p class="inicio-campus__texto"><%= a.mensaje %></p>
+        <% if (a.confirmar && !a.confirmado_en) { %><a href="/agenda/<%= a.curso_id %>">Confirmar lectura</a><% } %>
+      </article>
+    <% }); %>
+  </section>
+
+  <div class="inicio-campus__columnas">
+    <section aria-labelledby="inicio-entregas" class="inicio-campus__panel">
+      <h2 id="inicio-entregas">Próximas entregas</h2>
+      <% if (!entregas.length) { %><p class="vacio">No tenés actividades pendientes publicadas.</p><% } %>
+      <% entregas.forEach(e=>{ %>
+        <article class="inicio-campus__fila">
+          <h3><a href="/mi-curso/<%= e.curso_id %>?p=<%= e.tipo === 'final' ? 'final' : 'tareas' %>"><%= e.titulo %></a></h3>
+          <p><%= e.materia %> · <%= e.seccion %></p>
+          <% if (e.abre_en && new Date(e.abre_en) > new Date()) { %><p>Disponible desde <%= fechaHora.format(new Date(e.abre_en)) %></p><% } %>
+          <p><%= e.cierra_en ? 'Vence el '+fechaHora.format(new Date(e.cierra_en)) : 'Sin fecha de cierre publicada' %></p>
+        </article>
+      <% }); %>
+    </section>
+    <section aria-labelledby="inicio-clases" class="inicio-campus__panel">
+      <h2 id="inicio-clases">Próximas clases</h2>
+      <% if (!proximas.length) { %><p class="vacio">Todavía no hay clases visibles en la agenda.</p><% } %>
+      <% proximas.forEach(c=>{ %>
+        <article class="inicio-campus__fila">
+          <h3><a href="/agenda/<%= c.curso_id %>"><%= c.materia %> · <%= c.seccion %></a></h3>
+          <p><%= c.dia.split('-').reverse().join('/') %> · 18:00 a 20:00 · <%= c.modalidad %></p>
+          <% if (c.recordar) { %><p><strong>Recordatorio de clase</strong></p><% } %>
+        </article>
+      <% }); %>
+    </section>
+  </div>
+
+  <% if (avisos.some(a=>!a.destacado)) { %>
+    <section aria-labelledby="inicio-avisos" class="inicio-campus__panel">
+      <h2 id="inicio-avisos">Avisos de tus cursos</h2>
+      <ul><% avisos.filter(a=>!a.destacado).forEach(a=>{ %>
+        <li><a href="/agenda/<%= a.curso_id %>"><%= a.titulo %> · <%= a.seccion %></a><%= a.confirmar && !a.confirmado_en ? ' · Confirmación pendiente' : '' %></li>
+      <% }); %></ul>
+    </section>
+  <% } %>
+  <% if (justificativos.length) { %>
+    <section aria-labelledby="inicio-justificativos" class="inicio-campus__panel">
+      <h2 id="inicio-justificativos">Respuestas a justificativos</h2>
+      <% justificativos.forEach(j=>{ %>
+        <p><a href="/asistencia/<%= j.curso_id %>/mis-justificativos">
+          <%= j.estado === 'Aceptado' ? 'Justificativo recibido y registrado' : 'Tu justificativo tiene una respuesta' %> · <%= j.materia %> · <%= j.seccion %> · <%= j.dia.split('-').reverse().join('/') %>
+        </a></p>
+      <% }); %>
+    </section>
+  <% } %>
+  <section aria-labelledby="inicio-cursos" class="inicio-campus__panel">
+    <h2 id="inicio-cursos">Mis cursos</h2>
+    <% if (!misCursos.length) { %><p class="vacio">Todavía no figurás matriculado en ningún curso.</p><% } %>
+    <div class="inicio-campus__cursos">
+      <% misCursos.forEach(c=>{ %>
+        <article class="inicio-campus__fila">
+          <h3><a href="/mi-curso/<%= c.id %>"><%= c.materia %></a></h3>
+          <p><%= c.seccion %> · <%= c.periodo %> · Matrícula <%= c.estado %></p>
+          <% if (c.estado === 'activa') { %><a href="/agenda/<%= c.id %>">Agenda y avisos</a><% } %>
+        </article>
+      <% }); %>
+    </div>
+  </section>
+</div>
 <%- include('partes/pie') %>
