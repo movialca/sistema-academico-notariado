@@ -10,7 +10,7 @@ const porCurso = `SELECT c.id, c.periodo, m.nombre AS materia, s.nombre AS secci
   FROM curso c JOIN materia m ON m.id = c.materia_id JOIN seccion s ON s.id = c.seccion_id`;
 const fechaLocal = "(now() AT TIME ZONE 'America/Asuncion')::date";
 const inicial = {
-  fecha: '2026-12-01', lugar: 'Aula de posgrado de EDUPCA',
+  fecha: '2026-12-01', titulo: 'Derecho Registral II', lugar: 'Aula de posgrado de EDUPCA',
   meetUno: 'https://meet.google.com/rhf-giwo-tbv', meetDos: 'https://meet.google.com/cjz-wfbo-ecr'
 };
 
@@ -95,7 +95,7 @@ router.post('/publicar', personal, async (req, res) => {
           const virtual = i > 0 || esC(curso);
           const detalle = i === 0
             ? 'Inicio del nuevo módulo. Todas las secciones entregan en EDUPCA el comprobante impreso del examen final anterior con las portadas institucionales.'
-            : i === 3 ? 'Examen final de selección múltiple en el Sistema Académico. Al terminar, guardá en PDF o imprimí el comprobante con tus respuestas y puntaje. Entregá el comprobante impreso en EDUPCA, con las portadas institucionales, al inicio del módulo siguiente.' : '';
+            : i === 3 ? 'Trabajo Final de 60 puntos: examen de selección múltiple en el Sistema Académico. Al terminar, guardá en PDF o imprimí el comprobante con tus respuestas y puntaje. Entregá el comprobante impreso en EDUPCA, con las portadas institucionales, al inicio del módulo siguiente.' : '';
           await cliente.query(
             `INSERT INTO agenda_clase (curso_id, fecha, titulo, modalidad, lugar, detalle, meet_uno, meet_dos)
              VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,

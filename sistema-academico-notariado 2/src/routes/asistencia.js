@@ -69,14 +69,16 @@ function volver(req, res, pagina, mensaje, query = '') {
 const consultaPlanilla = `
   SELECT c.fecha::text AS fecha, u.nombre, u.cedula, a.matricula_id, a.marca_uno, a.marca_dos,
          a.motivo, a.revisado_en, responsable.nombre AS revisado_por,
-         COALESCE(a.estado_manual, CASE
+         CASE
+           WHEN c.cerrada AND j.estado = 'Aceptado' AND COALESCE(a.estado_manual, '') <> 'Presente'
+                AND (a.estado_manual = 'Ausente' OR a.marca_uno IS NULL OR a.marca_dos IS NULL) THEN 'Justificada'
+           WHEN a.estado_manual IS NOT NULL THEN a.estado_manual
            WHEN a.marca_uno IS NOT NULL AND a.marca_dos IS NOT NULL THEN 'Presente'
            WHEN NOT c.cerrada THEN 'En curso'
-           WHEN j.estado = 'Aceptado' THEN 'Justificada'
            WHEN a.marca_uno IS NOT NULL THEN 'Revisar posible salida anticipada'
            WHEN a.marca_dos IS NOT NULL THEN 'Revisar posible llegada tardía'
-           ELSE 'Ausente' END) AS estado,
-         j.estado AS justificativo
+           ELSE 'Ausente' END AS estado,
+         CASE WHEN j.estado = 'Aceptado' THEN 'Registrado' ELSE j.estado END AS justificativo
     FROM clase_asistencia c
     JOIN asistencia_matricula a ON a.clase_id = c.id
     JOIN matricula mt ON mt.id = a.matricula_id
@@ -277,16 +279,18 @@ router.get('/:cursoId/justificativos', docente, cursoAsignado, async (req, res) 
 
 router.post('/:cursoId/justificativos/:id/responder', docente, cursoAsignado, async (req, res) => {
   if (!idValido(req.params.id)) return error(res, 404, 'Ese justificativo no existe.');
-  const respuesta = String(req.body.respuesta || '').trim();
-  if (!respuesta || respuesta.length > 2000 || !['Aceptado', 'Rechazado'].includes(req.body.estado)) {
+  const estado = req.body.estado;
+  const texto = String(req.body.respuesta || '').trim();
+  const respuesta = texto || (estado === 'Aceptado' ? 'Recibimos y registramos tu justificativo. La clase cuenta para tu puntaje de asistencia.' : '');
+  if (!respuesta || respuesta.length > 2000 || !['Aceptado', 'Rechazado'].includes(estado)) {
     return volver(req, res, '/justificativos', 'Elegí un estado y escribí una respuesta de hasta 2000 caracteres.');
   }
   const resultado = await consultar(
     `UPDATE justificativo_ausencia j SET estado = $1, respuesta = $2, respondido_por = $3, respondido_en = now()
        FROM matricula mt WHERE j.matricula_id = mt.id AND mt.curso_id = $4 AND j.id = $5 AND j.estado = 'Pendiente'`,
-    [req.body.estado, respuesta, req.session.usuario.id, req.curso.id, req.params.id]
+    [estado, respuesta, req.session.usuario.id, req.curso.id, req.params.id]
   );
-  return volver(req, res, '/justificativos', resultado.rowCount ? 'Respuesta enviada al alumno.' : 'El justificativo ya fue atendido o no está disponible.');
+  return volver(req, res, '/justificativos', resultado.rowCount ? (estado === 'Aceptado' ? 'Justificativo registrado. El alumno verá la confirmación al ingresar.' : 'Respuesta disponible para el alumno.') : 'El justificativo ya fue atendido o no está disponible.');
 });
 
 async function puedeDescargar(req, res, next) {

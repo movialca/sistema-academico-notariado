@@ -6,7 +6,7 @@
     <% cursos.forEach(c => { %><p><label><input type="checkbox" name="cursos" value="<%= c.id %>"> <%= c.materia %> · <%= c.seccion %> · <%= c.periodo %></label></p><% }); %>
     <% if (!cursos.length) { %><p>No hay cursos activos disponibles.</p><% } %>
   </fieldset>
-  <p><label for="titulo">Materia o módulo</label><input id="titulo" name="titulo" maxlength="150" required></p>
+  <p><label for="titulo">Materia o módulo</label><input id="titulo" name="titulo" value="<%= inicial.titulo %>" maxlength="150" required></p>
   <p><label for="fecha">Primer martes</label><input id="fecha" name="fecha" type="date" value="<%= inicial.fecha %>" required></p>
   <p><label for="lugar">Sede y aula</label><input id="lugar" name="lugar" value="<%= inicial.lugar %>" maxlength="250"></p>
   <p>El cuarto martes se anunciará como examen final en el sistema. Todas las secciones entregan el comprobante impreso en EDUPCA al inicio del siguiente módulo.</p>

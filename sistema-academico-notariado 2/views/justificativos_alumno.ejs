@@ -17,9 +17,10 @@
 <% if (!lista.length) { %><p class="vacio">Todavía no enviaste justificativos.</p><% } %>
 <% lista.forEach(j => { %>
   <section class="tarjeta">
-    <h3><%= j.fecha %> · <%= j.estado %></h3>
+    <h3><%= j.fecha %> · <%= j.estado === 'Aceptado' ? 'Registrado' : j.estado %></h3>
     <p><%= j.motivo %></p>
     <p><a href="<%= ruta %>/justificativos/<%= j.id %>/archivo">Descargar documento</a></p>
+    <% if (j.estado === 'Aceptado') { %><p>Recibimos tu justificativo. Esta clase cuenta para tu puntaje de asistencia.</p><% } %>
     <% if (j.respuesta) { %><p><strong>Respuesta del docente</strong></p><p><%= j.respuesta %></p><% } %>
   </section>
 <% }); %>

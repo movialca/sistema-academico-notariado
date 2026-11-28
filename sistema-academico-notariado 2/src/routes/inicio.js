@@ -20,7 +20,7 @@ router.get('/', async (req, res, next) => {
           ORDER BY c.periodo DESC, m.nombre`,
         [usuario.id]
       );
-      const [proximas, avisos] = await Promise.all([
+      const [proximas, avisos, justificativos] = await Promise.all([
         filas(`SELECT DISTINCT ON (c.id) c.id AS curso_id, m.nombre AS materia, s.nombre AS seccion,
                      a.fecha::text AS dia, a.modalidad,
                      a.fecha <= (now() AT TIME ZONE 'America/Asuncion')::date + 1 AS recordar
@@ -36,10 +36,16 @@ router.get('/', async (req, res, next) => {
                 LEFT JOIN aviso_lectura l ON l.aviso_id = a.id AND l.matricula_id = mt.id
                WHERE mt.alumno_id = $1 AND mt.estado = 'activa'
                ORDER BY (a.confirmar AND l.confirmado_en IS NULL) DESC, a.publicado_en DESC, a.id DESC
-               LIMIT 8`, [usuario.id])
+               LIMIT 8`, [usuario.id]),
+        filas(`SELECT mt.curso_id, m.nombre AS materia, s.nombre AS seccion, j.fecha::text AS dia, j.estado
+                FROM justificativo_ausencia j JOIN matricula mt ON mt.id=j.matricula_id
+                JOIN curso c ON c.id=mt.curso_id JOIN materia m ON m.id=c.materia_id
+                JOIN seccion s ON s.id=c.seccion_id
+               WHERE mt.alumno_id=$1 AND mt.estado='activa' AND j.respondido_en IS NOT NULL
+               ORDER BY j.respondido_en DESC, j.id DESC LIMIT 5`, [usuario.id])
       ]);
       proximas.sort((a, b) => a.dia.localeCompare(b.dia));
-      return res.render('inicio_alumno', { titulo: 'Mis cursos', misCursos, proximas, avisos });
+      return res.render('inicio_alumno', { titulo: 'Mis cursos', misCursos, proximas, avisos, justificativos });
     }
 
     if (usuario.rol === 'docente') return res.redirect('/cursos');

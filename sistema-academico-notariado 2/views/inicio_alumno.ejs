@@ -18,6 +18,16 @@
     <% }); %>
   </ul>
 <% } %>
+<% if (justificativos.length) { %>
+  <h2>Respuestas a justificativos</h2>
+  <% justificativos.forEach(j => { %>
+    <p class="aviso">
+      <a href="/asistencia/<%= j.curso_id %>/mis-justificativos">
+        <%= j.estado === 'Aceptado' ? 'Justificativo recibido y registrado' : 'Tu justificativo tiene una respuesta' %> · <%= j.materia %> · <%= j.seccion %> · <%= j.dia.split('-').reverse().join('/') %>
+      </a>
+    </p>
+  <% }); %>
+<% } %>
 <h2>Mis cursos</h2>
 <p class="sub">Entrá a cada materia para ver los materiales, las tareas y tu calificación.</p>
 <% if (misCursos.length === 0) { %>
