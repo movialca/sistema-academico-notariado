@@ -401,4 +401,32 @@ router.post('/importar-parcial', maestro, async (req, res) => {
   return res.redirect(303,'/evaluaciones/importar-parcial');
 });
 
+
+router.post('/:id/abrir-ahora', requiereRol('maestro'), async (req, res) => {
+  if (!/^[1-9]\d{0,8}$/.test(req.params.id)) return res.sendStatus(404);
+  const ev = await traerEvaluacion(req.params.id);
+  if (!ev) return res.sendStatus(404);
+  const abierto = await enTransaccion(async cliente => {
+    const {rowCount} = await cliente.query(
+      'UPDATE evaluacion SET abre_en=now() WHERE id=$1 AND publicada AND abre_en>now() AND (cierra_en IS NULL OR cierra_en>now())',
+      [ev.id]
+    );
+    if (!rowCount) return false;
+    if (ev.titulo === 'Evaluación parcial – Unidades II y III') {
+      await cliente.query(
+        `UPDATE aviso_curso SET mensaje=replace(replace(mensaje,$3,$4),$5,$6)
+           WHERE curso_id=$1 AND titulo=$2 AND destacado`,
+        [ev.curso_id,ev.titulo,
+          'estará disponible desde el martes 22 de diciembre de 2026 a las 19:00, hora de Paraguay.',
+          'ya está disponible en el Sistema Académico.',
+          'Tendrán 72 horas para completarla y enviarla, hasta el viernes 25 de diciembre a las 19:00.',
+          'Pueden completarla y enviarla hasta el viernes 25 de diciembre a las 19:00, hora de Paraguay.']
+      );
+    }
+    return true;
+  });
+  req.session.aviso = abierto ? 'Evaluación habilitada desde ahora.' : 'La evaluación no tiene una apertura futura vigente.';
+  return res.redirect(303, '/evaluaciones/curso/'+ev.curso_id);
+});
+
 module.exports = router;

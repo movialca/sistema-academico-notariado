@@ -24,7 +24,10 @@
       <td class="num"><a href="/evaluaciones/<%= e.id %>/resultados"><%= e.entregas %></a></td>
       <td><%= e.publicada ? 'Publicada' : 'Borrador' %></td>
       <td><form method="post" action="/evaluaciones/<%= e.id %>/publicar">
-        <button class="suave" type="submit"><%= e.publicada ? 'Ocultar' : 'Publicar' %></button></form></td>
+        <button class="suave" type="submit"><%= e.publicada ? 'Ocultar' : 'Publicar' %></button></form>
+        <% if (usuario.rol === 'maestro' && e.publicada && e.abre_en && new Date(e.abre_en) > new Date()) { %>
+          <form method="post" action="/evaluaciones/<%= e.id %>/abrir-ahora"><button type="submit">Habilitar ahora</button></form>
+        <% } %></td>
     </tr>
   <% }); %>
   <% if (lista.length === 0) { %><tr><td colspan="7" class="vacio">Sin tareas ni exámenes todavía.</td></tr><% } %>
