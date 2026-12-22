@@ -1,0 +1,16 @@
+<%- include('partes/encabezado') %>
+<h1>Cargar evaluación parcial</h1>
+<form method="post" class="tarjeta">
+<input type="hidden" name="token" value="<%= token %>">
+<fieldset><legend>Cursos</legend>
+<% cursos.forEach(c=>{ %><p><label><input type="checkbox" name="cursos" value="<%= c.id %>"> <%= c.materia %> · <%= c.seccion %> · <%= c.periodo %></label></p><% }); %>
+</fieldset>
+<p><label for="titulo">Título</label><input id="titulo" name="titulo" maxlength="150" required></p>
+<p><label for="puntaje">Puntaje</label><input id="puntaje" name="puntaje" type="number" min="1" max="100" required></p>
+<p><label for="apertura">Apertura (hora de Paraguay)</label><input id="apertura" name="apertura" type="datetime-local" required></p>
+<p><label for="instrucciones">Instrucciones del examen</label><textarea id="instrucciones" name="instrucciones"></textarea></p>
+<p><label for="preguntas">Banco de 30 preguntas (JSON)</label><textarea id="preguntas" name="preguntas" rows="5" required></textarea></p>
+<p><label for="mensaje">Aviso destacado para alumnos</label><textarea id="mensaje" name="mensaje" rows="5" required></textarea></p>
+<button>Programar y publicar aviso</button>
+</form>
+<%- include('partes/pie') %>

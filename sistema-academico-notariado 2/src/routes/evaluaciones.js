@@ -340,4 +340,65 @@ router.get('/:id/comprobante', async (req, res, next) => {
   }
 });
 
+
+const maestro = requiereRol('maestro');
+
+router.get('/importar-parcial', maestro, async (req, res) => {
+  const cursos = await filas(`SELECT c.id, m.nombre AS materia, s.nombre AS seccion, c.periodo
+    FROM curso c JOIN materia m ON m.id=c.materia_id JOIN seccion s ON s.id=c.seccion_id
+    WHERE NOT c.cerrado ORDER BY m.nombre,s.nombre,c.periodo`);
+  req.session.tokenImportarParcial ??= require('node:crypto').randomBytes(24).toString('hex');
+  res.set('Cache-Control','no-store');
+  return res.render('importar_parcial',{titulo:'Cargar evaluación parcial',cursos,token:req.session.tokenImportarParcial});
+});
+
+router.post('/importar-parcial', maestro, async (req, res) => {
+  const b=req.body;
+  const rechazar=mensaje=>res.status(400).render('error',{titulo:'Cargar evaluación parcial',mensaje});
+  if (!req.session.tokenImportarParcial || b.token!==req.session.tokenImportarParcial) return rechazar('Volvé a abrir el formulario.');
+  const ids=[...new Set([b.cursos].flat())];
+  if (!ids.length || ids.some(id=>typeof id!=='string'||!/^\d{1,9}$/.test(id))) return rechazar('Elegí los cursos.');
+  const titulo=typeof b.titulo==='string'?b.titulo.trim():'';
+  const instrucciones=typeof b.instrucciones==='string'?b.instrucciones.trim():'';
+  const aviso=typeof b.mensaje==='string'?b.mensaje.trim():'';
+  const puntaje=Number(b.puntaje);
+  const apertura=typeof b.apertura==='string' && /^20\d{2}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(b.apertura)
+    ? new Date(b.apertura+':00-03:00') : null;
+  if (!titulo||titulo.length>150||instrucciones.length>4000||!aviso||aviso.length>4000||
+      !Number.isInteger(puntaje)||puntaje<1||puntaje>100||!apertura||!Number.isFinite(+apertura)) return rechazar('Revisá el título, puntaje, horario y aviso.');
+  const cierre=new Date(+apertura+72*60*60*1000);
+  let preguntas;
+  try { preguntas=JSON.parse(b.preguntas); } catch { return rechazar('El banco de preguntas no tiene formato JSON válido.'); }
+  const textoValido=t=>typeof t==='string'&&t.trim().length>0&&t.length<=2000;
+  if (!Array.isArray(preguntas)||preguntas.length!==30||preguntas.some(p=>!p||!textoValido(p.enunciado)||
+      !Array.isArray(p.opciones)||p.opciones.length!==4||!p.opciones.every(textoValido)||
+      !Number.isInteger(p.correcta)||p.correcta<0||p.correcta>3)) return rechazar('Se requieren 30 preguntas, con cuatro opciones y una respuesta correcta cada una.');
+  const autor=req.session.usuario.id;
+  const resultado=await enTransaccion(async cliente=>{
+    const {rows:cursos}=await cliente.query('SELECT id FROM curso WHERE id=ANY($1::int[]) AND NOT cerrado ORDER BY id FOR UPDATE',[ids]);
+    if (cursos.length!==ids.length) return 'Alguno de los cursos seleccionados ya no está disponible.';
+    const duplicados=await cliente.query('SELECT id FROM evaluacion WHERE curso_id=ANY($1::int[]) AND titulo=$2 LIMIT 1',[ids,titulo]);
+    if (duplicados.rowCount) return 'Ya existe una evaluación con ese título en uno de los cursos seleccionados.';
+    for (const curso of cursos) {
+      const {rows:[ev]}=await cliente.query(`INSERT INTO evaluacion
+        (curso_id,tipo,titulo,instrucciones,puntaje,creado_por,publicada,abre_en,cierra_en)
+        VALUES ($1,'tarea',$2,$3,$4,$5,true,$6,$7) RETURNING id`,
+        [curso.id,titulo,instrucciones,puntaje,autor,apertura,cierre]);
+      for (const [i,p] of preguntas.entries()) {
+        const {rows:[pregunta]}=await cliente.query(
+          'INSERT INTO pregunta(evaluacion_id,orden,enunciado) VALUES($1,$2,$3) RETURNING id',[ev.id,i+1,p.enunciado]);
+        await cliente.query(`INSERT INTO opcion(pregunta_id,orden,texto,es_correcta)
+          SELECT $1, n::integer, texto, n=$3 FROM unnest($2::text[]) WITH ORDINALITY AS a(texto,n)`,
+          [pregunta.id,p.opciones,p.correcta+1]);
+      }
+      await cliente.query(`INSERT INTO aviso_curso(curso_id,autor_id,titulo,mensaje,destacado)
+        VALUES($1,$2,$3,$4,true)`,[curso.id,autor,titulo,aviso]);
+    }
+    return null;
+  });
+  if (resultado) return rechazar(resultado);
+  req.session.aviso='Evaluación programada y aviso destacado publicado en '+ids.length+' cursos.';
+  return res.redirect(303,'/evaluaciones/importar-parcial');
+});
+
 module.exports = router;
