@@ -600,3 +600,31 @@ button.enviar { min-height: 56px; padding: 14px 32px; font-size: 1.05em; }
 .contacto-alumno { display: grid; justify-items: start; align-content: start; gap: .3rem; overflow-wrap: anywhere; }
 .contacto-alumno__whatsapp { display: inline-flex; gap: .35rem; align-items: center; color: #07583f; font-weight: 700; }
 .contacto-alumno__whatsapp svg { flex: none; }
+
+/* Carátula institucional de EDUPCA, primera hoja del comprobante impreso */
+.caratula { max-width: 640px; margin: 0 auto 32px; padding: 32px 40px; border: 1px solid var(--regla);
+  background: #fff; color: #000; font-family: Calibri, Arial, sans-serif; text-align: center; }
+.caratula-escudo { width: 150px; height: 150px; display: block; margin: 0 auto 14px; }
+.caratula-instituto { margin: 0 0 22px; font-size: 15px; line-height: 1.5; }
+.caratula-titulo { margin: 0 0 44px; font-size: 40px; letter-spacing: 0.5px; }
+.caratula-datos { margin: 0 0 30px; text-align: left; }
+.caratula-datos div { display: flex; gap: 10px; align-items: baseline; border-bottom: 1px solid #000;
+  padding: 0 2px 3px; margin-bottom: 30px; font-size: 11px; }
+.caratula-datos div.caratula-hueco { margin-top: 90px; }
+.caratula-datos dt { flex: 0 0 auto; min-width: 70px; }
+.caratula-datos dt::after { content: ' :'; }
+.caratula-datos dd { margin: 0; font-size: 14px; font-weight: 600; }
+.caratula-uso { margin: 0 0 8px; font-size: 18px; }
+.caratula-firmas, .caratula-ingreso { width: 100%; border-collapse: collapse; font-size: 9px; }
+.caratula .caratula-firmas th { text-align: center; font-weight: 400; font-size: 11px; padding: 4px; color: #000; background: none; border: none; text-transform: none; letter-spacing: 0; }
+.caratula .caratula-firmas td { border: 1px solid #000; height: 64px; vertical-align: bottom; text-align: center; padding: 3px; width: 33.3%; font-size: 8px; color: #000; }
+.caratula-ingreso { margin-top: 26px; }
+.caratula .caratula-ingreso td { border: 1px solid #000; text-align: left; padding: 2px 4px; font-size: 11px; }
+.caratula-ingreso td:last-child { width: 30%; }
+
+@page caratula { size: legal; margin: 18mm 20mm; }
+@media print {
+  .caratula { page: caratula; border: none; padding: 0; margin: 0 auto; max-width: none;
+    break-after: page; page-break-after: always; }
+  .caratula-escudo { width: 130px; height: 130px; }
+}

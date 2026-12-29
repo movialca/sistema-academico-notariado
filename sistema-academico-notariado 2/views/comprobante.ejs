@@ -1,10 +1,32 @@
 <%- include('partes/encabezado') %>
 <div class="solo-pantalla">
   <h1>Comprobante de <%= ev.tipo === 'final' ? 'examen final' : 'tarea' %></h1>
-  <p class="sub">Imprimí esta hoja y agregale la portada institucional antes de presentarla.</p>
+  <p class="sub">Al imprimir, la primera hoja es la carátula institucional de EDUPCA, ya completada con tus datos. Imprimí todo y llevalo a EDUPCA.</p>
   <p><button type="button" onclick="window.print()">Imprimir</button>
     <a class="boton-enlace" href="/mi-curso/<%= ev.curso_id %>">Volver al curso</a></p>
 </div>
+
+<section class="caratula" aria-label="Carátula institucional">
+  <img class="caratula-escudo" src="/edupca-escudo.jpg" alt="Escudo de EDUPCA, Escuela de Derecho">
+  <p class="caratula-instituto">INSTITUTO SUPERIOR EN CIENCIAS JURIDICAS<br>ESCUELA DE DERECHO Y OTRAS UNIDADES PEDAGOGICAS</p>
+  <p class="caratula-titulo">TRABAJO PRÁCTICO</p>
+  <dl class="caratula-datos">
+    <div><dt>MATERIA</dt><dd><%= ev.materia %></dd></div>
+    <div><dt>DOCENTE</dt><dd><%= (caratula && caratula.docentes) || '' %></dd></div>
+    <div><dt>ALUMNO</dt><dd><%= alumno.nombre %></dd></div>
+    <div><dt>CEDULA DE IDENTIDAD N°</dt><dd><%= alumno.cedula %></dd></div>
+    <div class="caratula-hueco"><dt>CARRERA</dt><dd><%= (caratula && caratula.programa) || '' %></dd></div>
+    <div><dt>SECCION / GRUPO</dt><dd><%= ev.seccion %></dd></div>
+  </dl>
+  <p class="caratula-uso">DATOS PARA USO INTERNO</p>
+  <table class="caratula-firmas">
+    <thead><tr><th>ADMINISTRACION</th><th>COORDINACION</th><th>DOCENTE</th></tr></thead>
+    <tbody><tr><td>FIRMA Y SELLO</td><td>FIRMA Y SELLO</td><td>FIRMA Y SELLO</td></tr></tbody>
+  </table>
+  <table class="caratula-ingreso">
+    <tr><td>COMPROBANTE DE INGRESO N°:</td><td>FECHA:</td></tr>
+  </table>
+</section>
 
 <article class="comprobante">
   <header class="comprobante-cabeza">

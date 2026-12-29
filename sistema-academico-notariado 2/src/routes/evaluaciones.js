@@ -334,7 +334,19 @@ router.get('/:id/comprobante', async (req, res, next) => {
       detalle.push({ enunciado: p.enunciado, elegida: r && r.elegida, correcta: Boolean(r && r.correcta) });
     }
 
-    return res.render('comprobante', { titulo: `Comprobante · ${ev.titulo}`, ev, alumno, intento, detalle });
+    const caratula = await unaFila(
+      `SELECT m.programa,
+              (SELECT string_agg(u.nombre, ' · ' ORDER BY u.rol DESC, u.nombre)
+                 FROM usuario u
+                WHERE u.activo AND u.rol IN ('maestro', 'docente')
+                  AND (u.rol = 'maestro' OR EXISTS (
+                        SELECT 1 FROM curso_docente cd WHERE cd.curso_id = c.id AND cd.usuario_id = u.id))) AS docentes
+         FROM curso c JOIN materia m ON m.id = c.materia_id
+        WHERE c.id = $1`,
+      [ev.curso_id]
+    );
+
+    return res.render('comprobante', { titulo: `Comprobante · ${ev.titulo}`, ev, alumno, intento, detalle, caratula });
   } catch (error) {
     return next(error);
   }
